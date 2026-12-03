@@ -1,0 +1,20 @@
+{
+  "name": "gummyy",
+  "interface": {
+    "displayName": "Gummyy"
+  },
+  "plugins": [
+    {
+      "name": "teach-me",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Education"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "teach-me": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--quiet", "--frozen", "--project", "${PLUGIN_ROOT}/teach-me-mcp", "teach-me-mcp"],
+      "env": {
+        "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/venv"
+      }
+    }
+  }
+}

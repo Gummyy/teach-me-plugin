@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "teach-me",
+  "version": "0.4.0",
+  "description": "A teacher that remembers you : classes, quizzes, project deliverables and a report card, kept in your own Obsidian vault. And a teaching partner that prepares courses for your students.",
+  "author": {
+    "name": "Gummyy",
+    "url": "https://github.com/Gummyy"
+  },
+  "homepage": "https://github.com/Gummyy/teach-me-plugin",
+  "repository": "https://github.com/Gummyy/teach-me-plugin",
+  "keywords": ["education", "learning", "teaching", "obsidian", "mcp"],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "teach-me",
+        "shortDescription": "A teacher that remembers you, and a partner to prepare your courses",
+        "longDescription": "teach-me teaches you a subject over several sessions : classes, quizzes, project deliverables and a report card, kept in your own Obsidian vault. teach-them prepares a course for your students, written as an Obsidian vault.",
+        "developerName": "Gummyy",
+        "category": "Education",
+        "websiteURL": "https://github.com/Gummyy/teach-me-plugin",
+        "defaultPrompt": "Teach me something new"
+      }
+    }
+  }
+}

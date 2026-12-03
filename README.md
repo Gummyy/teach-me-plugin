@@ -11,14 +11,15 @@ A Claude Code plugin with two skills :
 | `skills/teach-them/`       | The skill : preparing a course for a teacher, written in the vault   |
 | `skills/shared/`           | The references shared by the skills : pedagogy, course design, exams, diagrams, Obsidian markdown |
 | `teach-me-mcp/`            | The MCP server : the memory of the teacher, stored in the vault      |
-| `.claude-plugin/`          | The plugin manifest and the marketplace that lists it                |
+| `.claude-plugin/`          | The Claude Code plugin manifest and the marketplace that lists it    |
+| `plugin.json`, `mcp.json`, `.agents/plugins/` | The Codex plugin ([Agent Plugins](https://agent-plugins.org/) format) and its marketplace |
 | `scripts/setup_vault.py`   | Makes a vault usable in cloud sessions (see below)                   |
 
 ## Install
 
-Requirements : [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs and runs the MCP server for you, and a folder for your vault (ideally a git repository).
+Requirements : [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs and runs the MCP server for you, and a folder for your vault (ideally a git repository). The plugin works in Claude Code, Codex, the Antigravity CLI and OpenCode : the skills and the MCP server are the same, only the way to install them changes.
 
-In Claude Code :
+### Claude Code
 
 ```
 /plugin marketplace add Gummyy/teach-me-plugin
@@ -28,6 +29,14 @@ In Claude Code :
 Claude Code asks for the folder of your vault when the plugin is enabled (you can change it later in `/config`). Then ask Claude to teach you something, or to prepare a course for your students. `teach-them` writes the notes itself (no MCP tools) : give it the folder of your teaching vault, separate from your `teach-me` vault. It needs Claude Code with the plugin installed, for its `teach-vault` checks; in a cloud session, it writes its notes in an untracked `_drafts/` folder of the vault, to move into place from your computer.
 
 To update after new commits : `/plugin marketplace update gummyy`.
+
+### Codex
+
+```bash
+codex plugin marketplace add Gummyy/teach-me-plugin
+```
+
+then, in Codex, open `/plugins` and install `teach-me` from the `gummyy` marketplace (or from the plugins page of the ChatGPT desktop app). Codex plugins can't ask for a setting : the first time, the model asks you for the folder of your vault and writes it into `~/.config/teach-me/config.json` (`{"vault": "/path/to/vault"}`), which you can also write yourself. The `teach-them` checks run as hooks only in the desktop app, once you trusted them : elsewhere, `teach-them` runs `teach-vault check` itself. To update : `codex plugin marketplace upgrade gummyy`.
 
 ## Develop
 
