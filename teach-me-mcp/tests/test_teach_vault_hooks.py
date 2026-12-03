@@ -85,3 +85,69 @@ def test_stop_passes_once_the_model_fixed_the_failure(vault, tmp_path):
     assert stop()[0] == 2
     edit(vault, "courses/sql/classes/class-joins.md", "[[class-selekt]]", "[[class-select]]")
     assert stop(active=True) == (0, "", "")
+
+
+# --------------------------------------------------------------------------- #
+# Codex and Antigravity
+# --------------------------------------------------------------------------- #
+
+
+def test_record_reads_the_files_of_a_codex_patch(vault, tmp_path):
+    patch = (
+        "*** Begin Patch\n"
+        f"*** Update File: {vault / 'courses/sql/classes/class-joins.md'}\n"
+        "@@\n-a\n+b\n"
+        "*** Add File: notes.txt\n+hello\n"
+        "*** End Patch\n"
+    )
+    assert hooks.record(event(tool_name="apply_patch", tool_input={"command": patch})) == 0
+    assert pending(tmp_path) == [str(vault.resolve())]
+
+
+def test_record_reads_a_relative_path_from_the_cwd(vault, tmp_path):
+    patch = "*** Begin Patch\n*** Add File: skills/skill-new.md\n+x\n*** End Patch\n"
+    hooks.record(io.StringIO(json.dumps({"session_id": "s1", "cwd": str(vault), "tool_input": {"input": patch}})))
+    assert pending(tmp_path) == [str(vault.resolve())]
+
+
+def test_record_with_the_data_folder_of_codex_or_antigravity(vault, tmp_path, monkeypatch):
+    monkeypatch.delenv(hooks.DATA_ENV)
+    monkeypatch.setenv(hooks.OTHER_DATA_ENV, str(tmp_path / "data"))
+    record(vault / "skills/skill-select.md")
+    assert pending(tmp_path) == [str(vault.resolve())]
+
+
+def antigravity(**fields) -> io.StringIO:
+    return io.StringIO(json.dumps({"conversationId": "s1", "workspacePaths": ["/"], "hookEventName": "PostToolUse", **fields}))
+
+
+def test_antigravity_record_answers_json(vault, tmp_path):
+    out = io.StringIO()
+    call = {"id": "1", "name": "edit_file", "args": {"TargetFile": str(vault / "skills/skill-select.md")}}
+    assert hooks.record(antigravity(toolCall=call), out, agent="antigravity") == 0
+    assert json.loads(out.getvalue()) == {}
+    assert pending(tmp_path) == [str(vault.resolve())]
+
+
+def antigravity_stop(active=False) -> tuple[int, dict]:
+    out = io.StringIO()
+    code = hooks.stop(antigravity(hookEventName="Stop", continuationActive=active), out, io.StringIO(), agent="antigravity")
+    return code, json.loads(out.getvalue())
+
+
+def test_antigravity_stop_continues_once_on_a_failure_then_reports_it(vault, tmp_path):
+    edit(vault, "courses/sql/classes/class-joins.md", "[[class-select#Content|the first class]]", "[[class-selekt]]")
+    call = {"name": "write_file", "args": {"path": str(vault / "courses/sql/classes/class-joins.md")}}
+    hooks.record(antigravity(toolCall=call), io.StringIO(), agent="antigravity")
+
+    code, answer = antigravity_stop()
+    assert code == 0 and answer["decision"] == "continue" and "[[class-selekt]] → no such note" in answer["reason"]
+    assert pending(tmp_path) == [str(vault.resolve())]
+
+    code, answer = antigravity_stop(active=True)
+    assert code == 0 and "decision" not in answer and "[[class-selekt]]" in answer["systemMessage"]
+    assert pending(tmp_path) == []
+
+
+def test_antigravity_stop_without_edits_answers_an_empty_object(vault):
+    assert antigravity_stop() == (0, {})

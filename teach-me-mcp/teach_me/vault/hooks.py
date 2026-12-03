@@ -5,6 +5,12 @@ which `teach-them` vault an edit touched, and exits at once for any other file. 
 plan and checks each recorded vault once, at the end of the turn : in the middle of a turn, links
 point to notes not written yet, and rewriting the course note would make the model's next edit of
 it fail.
+
+The same commands serve every agent the plugin supports. Claude Code and Codex send the same kind
+of event (`tool_input`, `session_id`, `stop_hook_active`; Codex edits files with `apply_patch`,
+whose patch names them). Antigravity sends camelCase fields (`toolCall.args`, `conversationId`,
+`continuationActive`), always reads JSON on stdout, and ignores exit codes : `--format antigravity`
+answers it in its own terms.
 """
 
 from __future__ import annotations
@@ -17,12 +23,18 @@ from pathlib import Path
 from typing import Optional, TextIO
 
 DATA_ENV = "CLAUDE_PLUGIN_DATA"
+OTHER_DATA_ENV = "PLUGIN_DATA"
+"""The plugin's data folder in Codex and Antigravity (Codex also sets CLAUDE_PLUGIN_DATA)."""
+PATH_KEYS = {"file_path", "filePath", "path", "file", "target_file", "targetFile", "TargetFile", "AbsolutePath"}
+"""Keys of a tool's arguments that hold the path of the edited file, across agents."""
+PATCH_FILE = re.compile(r"^\*\*\* (?:Add|Update) File: (.+?)\s*$|^\*\*\* Move to: (.+?)\s*$", re.MULTILINE)
+"""The files an `apply_patch` (Codex) writes."""
 MAX_LINES = 40
 """Failures printed at most, so that a broken vault doesn't flood the model."""
 
 
 def _pending_file(session_id: str) -> Optional[Path]:
-    data = os.environ.get(DATA_ENV)
+    data = os.environ.get(DATA_ENV) or os.environ.get(OTHER_DATA_ENV)
     if not data:
         return None
     name = re.sub(r"[^A-Za-z0-9_-]", "_", session_id or "session")
@@ -44,30 +56,69 @@ def _pending(file: Path) -> list[str]:
         return []
 
 
-def record(stdin: TextIO = sys.stdin) -> int:
-    """PostToolUse on Write|Edit|MultiEdit : remembers the vault of the edited note, if it is a `teach-them` vault."""
-    event = _read_input(stdin)
-    tool_input = event.get("tool_input") or {}
-    path = tool_input.get("file_path") if isinstance(tool_input, dict) else None
-    if not isinstance(path, str) or not path.endswith(".md"):
-        return 0
-    file = _pending_file(str(event.get("session_id", "")))
+def _session(event: dict) -> str:
+    return str(event.get("session_id") or event.get("conversationId") or "")
+
+
+def _edited_paths(event: dict) -> list[str]:
+    """The files a tool call wrote : the path arguments of the call, and the files its patch names."""
+    tool_call = event.get("toolCall")
+    arguments = event.get("tool_input") or (tool_call.get("args") if isinstance(tool_call, dict) else None) or {}
+    found: list[str] = []
+
+    def walk(value, key: str = "") -> None:
+        if isinstance(value, dict):
+            for name, item in value.items():
+                walk(item, str(name))
+        elif isinstance(value, list):
+            for item in value:
+                walk(item, key)
+        elif isinstance(value, str):
+            if key in PATH_KEYS:
+                found.append(value)
+            found.extend(next(group for group in match if group) for match in PATCH_FILE.findall(value))
+
+    walk(arguments)
+    return list(dict.fromkeys(path.strip() for path in found if path.strip()))
+
+
+def _cwd(event: dict) -> str:
+    workspaces = event.get("workspacePaths")
+    first = workspaces[0] if isinstance(workspaces, list) and workspaces else None
+    return str(event.get("cwd") or first or ".")
+
+
+def record(stdin: TextIO = sys.stdin, stdout: TextIO = sys.stdout, agent: str = "claude") -> int:
+    """PostToolUse on the tools that write files : remembers the vault of each edited note, if it is a `teach-them` vault."""
+    try:
+        _record(_read_input(stdin))
+    finally:
+        if agent == "antigravity":
+            json.dump({}, stdout)
+    return 0
+
+
+def _record(event: dict) -> None:
+    paths = [path for path in _edited_paths(event) if path.endswith(".md")]
+    if not paths:
+        return
+    file = _pending_file(_session(event))
     if file is None:
-        return 0
+        return
     from teach_me.vault.notes import find_vault
 
-    target = Path(path)
-    if not target.is_absolute():
-        target = Path(str(event.get("cwd") or ".")) / target
-    vault = find_vault(target)
-    if vault is None:
-        return 0
     pending = _pending(file)
-    if str(vault) not in pending:
+    for path in paths:
+        target = Path(path)
+        if not target.is_absolute():
+            target = Path(_cwd(event)) / target
+        vault = find_vault(target)
+        if vault is None or str(vault) in pending:
+            continue
+        pending.append(str(vault))
         file.parent.mkdir(parents=True, exist_ok=True)
         with file.open("a", encoding="utf-8") as out:
             out.write(f"{vault}\n")
-    return 0
 
 
 def _failures(vault_path: Path) -> list[str]:
@@ -79,15 +130,27 @@ def _failures(vault_path: Path) -> list[str]:
     return check(Vault(vault_path))
 
 
-def stop(stdin: TextIO = sys.stdin, stdout: TextIO = sys.stdout, stderr: TextIO = sys.stderr) -> int:
+def stop(stdin: TextIO = sys.stdin, stdout: TextIO = sys.stdout, stderr: TextIO = sys.stderr, agent: str = "claude") -> int:
     """Stop : rebuilds the plan of each recorded vault, then checks it.
 
-    The first time something fails, exits 2 with the failures on stderr : the model fixes them before
-    handing back, and the vault stays recorded. When the model already had its chance
-    (`stop_hook_active`), the remaining failures are shown to the user without blocking again.
+    The first time something fails, the model is sent back to fix the failures before handing back,
+    and the vault stays recorded : exit 2 with the failures on stderr (Claude Code, Codex), or
+    `{"decision": "continue", "reason": ...}` (Antigravity). When the model already had its chance
+    (`stop_hook_active`, `continuationActive`), the remaining failures are shown to the user without
+    blocking again.
     """
     event = _read_input(stdin)
-    file = _pending_file(str(event.get("session_id", "")))
+    antigravity = agent == "antigravity"
+    answer: dict = {}
+    try:
+        return _stop(event, stdout, stderr, antigravity, answer)
+    finally:
+        if antigravity:
+            json.dump(answer, stdout)
+
+
+def _stop(event: dict, stdout: TextIO, stderr: TextIO, antigravity: bool, answer: dict) -> int:
+    file = _pending_file(_session(event))
     if file is None:
         return 0
     vaults = [Path(line) for line in _pending(file)]
@@ -101,11 +164,19 @@ def stop(stdin: TextIO = sys.stdin, stdout: TextIO = sys.stdout, stderr: TextIO 
         if failures:
             shown = failures[:MAX_LINES] + ([f"... and {len(failures) - MAX_LINES} more"] if len(failures) > MAX_LINES else [])
             report.append(f"teach-vault check {vault} : {len(failures)} failure(s)\n" + "\n".join(f"- {line}" for line in shown))
-    if report and not event.get("stop_hook_active"):
-        print("\n\n".join(report) + "\n\nFix these in the notes (the generated tables come from their properties), then hand back.", file=stderr)
+    active = event.get("stop_hook_active") or event.get("continuationActive")
+    if report and not active:
+        reason = "\n\n".join(report) + "\n\nFix these in the notes (the generated tables come from their properties), then hand back."
+        if antigravity:
+            answer.update(decision="continue", reason=reason)
+            return 0
+        print(reason, file=stderr)
         return 2
     file.unlink(missing_ok=True)
     if report:
         message = "teach-them : the vault still has failures, run teach-vault check to see them.\n\n" + "\n\n".join(report)
-        json.dump({"systemMessage": message}, stdout)
+        if antigravity:
+            answer.update(systemMessage=message)
+        else:
+            json.dump({"systemMessage": message}, stdout)
     return 0
