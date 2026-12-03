@@ -48,6 +48,7 @@ Every note starts with a YAML frontmatter. Quote the wikilinks. For the dates, u
 | `importance` | steps | `core` or `optional` |
 | `status` | steps, helpers | `proposed`, `chosen` or `dropped` |
 | `audience` | all | `student` or `teacher` : who may see the note (see [What the students see](#what-the-students-see)) |
+| `difficulty` | deliverables | `guided`, `standard` or `autonomous` (see [the exams reference](../../shared/exams.md#deliverables)) |
 | `projects` | course, deliverables, presentation | list of `"[[project-<project>]]"` |
 | `students`, `team_size`, `students_level` | course | the group : e.g. `20`, `4`, `beginner`, `intermediate` or `advanced` |
 | `half_day_hours`, `activity_half_days`, `autonomy_half_days` | course | the calendar : e.g. `3`, `12`, `8` |
@@ -67,7 +68,7 @@ Every note says who may see it with its `audience` property. A student note keep
 | Class | the content and the diagrams; the expected answers, the surprise and the notes for the teacher go in teacher blocks |
 | Activity | the instructions for the students; the run sheet, the debrief and the rest go in a teacher block |
 | Quiz | the instructions, handed out on the day; the 3 other sections go in a teacher block |
-| Deliverable, presentation | the instructions; the 3 other sections go in a teacher block |
+| Deliverable, presentation | the instructions, with the criteria of a deliverable; the 3 other sections go in a teacher block |
 | Instructions | nothing : `audience: teacher` |
 | Helper | as each one says, with its `audience` |
 

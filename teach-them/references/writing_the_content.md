@@ -65,6 +65,10 @@ Follow [the quiz guidelines](../../shared/exams.md#quizzes). The recall quiz tha
 
 A deliverable is a milestone of the project, for a team, sized for the autonomy time before its deadline (usually 2-3 half days), and due at the start of an activity half day so the teacher can give feedback. The feedback to each team (~10-15 minutes) runs during that activity half day, one team at a time, while the other teams work on their own : plan an activity in teams, long enough for every team to get its turn. Follow [the deliverable guidelines](../../shared/exams.md#deliverables) : the team feedback of the activity half day is the check-in of the deliverable. Vary the formats from one deliverable to the next (code, diagram, report, video, poster, ...). Say how each student's contribution shows, so that every student of the team is evaluated.
 
+- **Difficulty** : choose it from [the difficulty table](../../shared/exams.md#deliverables) and the autonomy of the group, and write it in the `difficulty` property. It sets the size of the milestones, the detail of the criteria and the number of hints.
+- **Criteria** : the instructions for the students end with the criteria as a checklist (`- [ ]`), which the team ticks during the autonomy half days to check its own work without the teacher. The expected outcome stays in the teacher block.
+- **Tips** : the hints of the deliverable, from the lightest to the strongest, for the team feedback.
+
 ### Presentation
 
 The final presentation of each team : ~20 minutes with a demonstration whenever the project allows it, then 15 minutes of questions from the room. With 5 teams, it takes the morning of the last day. Give the teacher the schedule of the session for all the teams, the questions to ask, and a grading grid covering the content, the demo and the presentation itself. Plan a backup when the demo can't run (a recorded video, screenshots).
