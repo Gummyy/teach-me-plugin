@@ -6,7 +6,7 @@ There are two kinds of exams, with two very different intentions :
 - **quizzes** (`create_exam`) : quick questions, answered in one sitting, that validate what the student learnt and surprise them.
 - **deliverables** (`create_deliverable`) : the milestones of a project, that the student builds on their own over several sessions, with a check-in at each session. At the end, they have something worth putting on their resume.
 
-The grade of a skill is the letter closest to the weighted mean of the grades of all its questions, in every exam of every course : a milestone of a deliverable weighs 3 questions of a quiz, so that the deliverables hold a large share of the grades.
+The grade of a skill is the letter closest to the weighted mean of the grades of all its questions, in every exam of every course : a milestone of a deliverable weighs 5 questions of a quiz, so that the deliverables hold a large share of the grades.
 
 ## Quizzes
 

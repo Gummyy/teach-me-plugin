@@ -317,12 +317,12 @@ def test_half_of_the_milestones_abandoned_abandons_the_deliverable(clock, course
     assert "| abandoned | — |" in report_card(course)
 
 
-def test_a_milestone_weighs_three_questions_of_a_quiz(clock, course):
+def test_a_milestone_weighs_five_questions_of_a_quiz(clock, course):
     quiz = _create(course, planned="convolution-quiz")["slug"]
     _correct(quiz, ["B", "A, B", "x"], GRADES)  # convolution : D and A
     _deliverable(course, milestones=[DATASET])
     correct_deliverable("first-cnn", [_grade(1, "A")], SHOWCASE)
-    assert _grades("alice")["convolution"] == {"grade": "B", "score": 4.2, "history": ["B", "A"]}  # (1 + 5 + 3 x 5) / 5, 3.67 if it weighed 1
+    assert _grades("alice")["convolution"] == {"grade": "B", "score": 4.43, "history": ["B", "A"]}  # (1 + 5 + 5 x 5) / 7, 3.67 if it weighed 1
 
 
 @pytest.mark.parametrize(

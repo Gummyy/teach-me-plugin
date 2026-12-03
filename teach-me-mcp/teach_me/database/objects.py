@@ -43,8 +43,8 @@ DELIVERABLE_STATUSES = ("assigned", "in progress", "submitted", "corrected", "ab
 """assigned : the subject is given. in progress : one check-in done. submitted : every session of its budget used, waiting for its correction.
 corrected : graded. abandoned : graded, but at least half of its milestones were abandoned."""
 ACTIVE_DELIVERABLE = ("assigned", "in progress", "submitted")
-EXAM_COEFFICIENTS = {"quiz": 1, "deliverable": 3, LEGACY: 2}
-"""Weight of the questions of each type of exam in the grade of a skill : a milestone of a deliverable weighs 3 questions of a quiz."""
+EXAM_COEFFICIENTS = {"quiz": 1, "deliverable": 5, LEGACY: 2}
+"""Weight of the questions of each type of exam in the grade of a skill : a milestone of a deliverable weighs 5 questions of a quiz."""
 EXAM_NOTE_TYPES = {"quiz": "quiz", "deliverable": "deliverable", LEGACY: "exercise"}
 """The `type` property of the note of each type of exam : a project exam was an exercise, 'project' is the type of the project notes."""
 RESOURCE_STATUSES = ("new", "seen", "discussed", "dropped")
@@ -322,7 +322,7 @@ def skill_grades(user: str) -> dict[str, dict]:
     """Grade of each skill of a user : {"grade", "score", "history", "evaluations"}.
 
     The score is the weighted mean of the grades of every question that evaluates the skill, in the
-    corrected exams of all the courses (a milestone of a deliverable weighs 3 questions of a quiz), and the grade is the letter
+    corrected exams of all the courses (a milestone of a deliverable weighs 5 questions of a quiz), and the grade is the letter
     closest to it. The history holds the grade of the skill in each exam, in chronological order, and
     the evaluations the details of each : {"exam", "path", "title", "course", "date", "grade", "score", "comment"}.
     """

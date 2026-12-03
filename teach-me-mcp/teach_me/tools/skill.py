@@ -71,7 +71,7 @@ def list_skills(user: str, course: Optional[str] = None) -> list[dict]:
         course (Optional[str]): The slug of a course, to list only its skills, in the order of the course. Defaults to None.
 
     Returns:
-        list[dict]: One item per skill : {"slug", "name", "description", "grade", "score"}. The score is the weighted mean of the grades of its questions (A 5, B 4, C 2, D 1, E 0, a project exam weighing twice a quiz), the grade the closest letter. Both are null for a skill not evaluated yet.
+        list[dict]: One item per skill : {"slug", "name", "description", "grade", "score"}. The score is the weighted mean of the grades of its questions (A 5, B 4, C 2, D 1, E 0, a milestone of a deliverable weighing 5 questions of a quiz), the grade the closest letter. Both are null for a skill not evaluated yet.
     """
     objects.get_user(user)
     grades = objects.skill_grades(user)
