@@ -9,7 +9,6 @@
   "homepage": "https://github.com/Gummyy/teach-me-plugin",
   "repository": "https://github.com/Gummyy/teach-me-plugin",
   "keywords": ["education", "learning", "teaching", "obsidian", "mcp"],
-  "skills": ["./teach-me", "./teach-them"],
   "mcpServers": {
     "teach-me": {
       "command": "uv",

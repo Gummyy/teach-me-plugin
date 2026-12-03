@@ -23,8 +23,8 @@ import shutil
 from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
-SKILL_DIR = PLUGIN_ROOT / "teach-me"
-SHARED_DIR = PLUGIN_ROOT / "shared"
+SKILL_DIR = PLUGIN_ROOT / "skills" / "teach-me"
+SHARED_DIR = PLUGIN_ROOT / "skills" / "shared"
 """References shared by the skills, linked from them as ../shared/ : copied next to the skill so the links still work."""
 DEFAULT_SOURCE = "git+https://github.com/Gummyy/teach-me-plugin#subdirectory=teach-me-mcp"
 HOOK_COMMAND = 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/sync_vault.sh"'
