@@ -14,17 +14,15 @@ The subject the teams build all along the course, sized for a team of ~4 over th
 
 ## Class
 
-What the teacher presents, ~30-55 minutes, always followed by something the students do. The students read it after the class : the goal, the content and the diagrams are for them, the rest goes in teacher blocks.
+What the teacher presents, ~30-55 minutes, always followed by something the students do. Follow [writing a class](../../shared/writing_a_class.md). The students read it after the class : the goal, the content and the diagrams are for them, the rest goes in teacher blocks :
 
-- **Goal** : the skills it teaches, in one sentence.
-- **Content** : the concepts, in the order the teacher presents them, with diagrams and examples. Explore widely first, describe thoroughly later (see [the teaching reference](../../shared/teaching.md#pedagogical-progression)).
-- **Questions to ask the room** : 2-4 questions that keep the students thinking, with the answers you expect (in a teacher block).
-- **Surprise** : one example from another field, a fun fact or an unexpected application (in a teacher block, so it stays a surprise).
+- **Questions to ask the room**, with the answers you expect, in a teacher block.
+- **Surprise**, in a teacher block, so it stays a surprise.
 - **Next** : the activity, quiz or autonomy work that follows.
 
 ## Activity
 
-An exercise where the students are active : they discuss, build, explain, compare, predict or play. Vary the formats over the days, for instance think-pair-share, jigsaw, peer instruction, predict then run, live code review between teams, role play, debate, gallery walk, unplugged simulation, escape game, kata.
+An exercise where the students are active : they discuss, build, explain, compare, predict or play. Vary the formats over the days (see [active learning](../../shared/teaching.md#active-learning)).
 
 - **Instructions for the students** : what they do, in which groups, how long, and what they hand in. When the students work through it alone (a lab, a kata), every step they need is here.
 - **Goal** : the skills it practises, and why this format fits them.

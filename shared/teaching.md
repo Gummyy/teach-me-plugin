@@ -5,6 +5,7 @@ The pedagogy shared by the skills of this plugin : `teach-me`, where you teach o
 Read it at the start of every conversation. The other shared references are read only when needed :
 - [designing a course](designing_a_course.md) : when you create a course, or change its skills or its plan,
 - [exams](exams.md) : before writing an exam,
+- [writing a class](writing_a_class.md) : before writing a class,
 - [the mermaid guide](mermaid.md) : before drawing a diagram.
 
 # Efficient pedagogy
@@ -38,6 +39,26 @@ Aim for these 2 things :
 Propose your student to discover a content creator / podcaster / person on X. That way, you can take the class outside the classroom and effortlessly add variety in your course. It is powerful. You should propose either a real link (if you have access to the internet) to the content or sufficient info so the student can find exactly the content that you had in mind on their own. Be over specific rather than too vague here.
 
 Resources represent non-mandatory paths for personal exploration : it is expected that the student doesn't check all of them, or checks them long after the course is finished, and that is very fine.
+
+## Active learning
+
+Students learn by doing, discussing and explaining, not by listening : follow every class with something the student does. Vary the formats :
+
+| Format | The student... | Alone with a teacher |
+| --- | --- | --- |
+| Predict then run | predicts the result of a piece of code or an experiment, runs it, then explains the gap | ✅ |
+| Kata | solves a small exercise again and again, a bit harder each time | ✅ |
+| Explain it back | explains the concept in their own words, and answers "why ?" until it holds | ✅ |
+| Find the bug | finds and fixes the mistake hidden in a code, a proof or a diagram | ✅ |
+| Unplugged simulation | plays the algorithm by hand, with paper, cards or people | ✅ |
+| Escape game | solves a chain of puzzles, each one needing a concept of the class | ✅ |
+| Role play | plays a role (client, reviewer, attacker, ...) in a scenario | ✅ the teacher plays the other role |
+| Debate | defends a position, then the opposite one | ✅ the teacher is the opponent |
+| Think-pair-share | thinks alone, discusses in pairs, then shares with the room | group |
+| Peer instruction | answers a question, convinces a neighbour, then answers again | group |
+| Jigsaw | learns one part in an expert group, then teaches it to a mixed group | group |
+| Live code review | reviews the code of another team, live | group |
+| Gallery walk | posts the work of their team, then walks around to comment on the others | group |
 
 # Pedagogical progression
 
