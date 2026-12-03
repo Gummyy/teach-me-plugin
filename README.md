@@ -15,6 +15,7 @@ A Claude Code plugin with two skills :
 | `plugin.json`, `mcp.json`, `.agents/plugins/` | The Codex plugin ([Agent Plugins](https://agent-plugins.org/) format) and its marketplace |
 | `.antigravity-plugin/`, `mcp_config.json`, `hooks.json` | The Antigravity plugin : its manifest, MCP server and `teach-them` hooks (`scripts/antigravity_hook.sh`) |
 | `scripts/setup_vault.py`   | Makes a vault usable in cloud sessions (see below)                   |
+| `scripts/setup_opencode.py` | Adds the skills and the MCP server to OpenCode's config             |
 
 ## Install
 
@@ -46,6 +47,17 @@ agy plugin install https://github.com/Gummyy/teach-me-plugin
 ```
 
 The plugin is installed disabled, until you give the folder of your vault : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACH_ME_VAULT`, and enable it. Antigravity's marketplaces are run by Google (`antigravity-plugins-official`, and `antigravity-plugins-partners` through a submission form) : until the plugin is listed there, install it from its GitHub URL as above. To update, install it again.
+
+### OpenCode
+
+OpenCode has no plugin marketplace, and its plugins are JavaScript packages : it reads the skills and the MCP server from its config instead. Clone this repository where it can stay, then add them to your global config (`~/.config/opencode/opencode.json`) :
+
+```bash
+git clone https://github.com/Gummyy/teach-me-plugin ~/teach-me-plugin
+python ~/teach-me-plugin/scripts/setup_opencode.py /path/to/your/vault
+```
+
+If your config has comments (`opencode.jsonc`), the script prints what to add instead of rewriting it. To update : `git pull` in the clone. OpenCode has no hooks for the plugin : `teach-them` runs `teach-vault check` itself.
 
 ## Develop
 
