@@ -15,6 +15,8 @@ from teach_me.tools.users import edit_text
 
 CLASSES_BEFORE_EXERCISE = 3
 """No more than 3 classes in a row without a quiz or a deliverable : a check-in on a deliverable counts too."""
+RECALL_AFTER_DAYS = 3
+"""After 3 days without a session, the student forgot part of the last one : open with a short recall."""
 TOO_EASY, TOO_HARD, FAILED = 4.5, 3.5, 2.5
 """A good exam : about 50 % of A, 35 % of B and 15 % of C or D, a mean of about 4 out of 5. Above TOO_EASY it was too easy,
 below TOO_HARD too hard, and below FAILED its concepts need to be explained again."""
@@ -88,6 +90,13 @@ def _progress(course: Document) -> dict:
     classes_since = sum(1 for document in objects.iter_documents(slug, "classes") if _created(document) > since)
 
     advice, last_quiz, last_deliverable = [], None, None
+    last = objects.last_activity(course) if objects.parse_sessions(course.body) else None
+    days_since = (vault.now() - last).days if last else None
+    if days_since is not None and days_since >= RECALL_AFTER_DAYS:
+        advice.append(
+            f"{days_since} days since the last session : open with a recall, 2-3 quick questions in the chat on what the last sessions covered. "
+            "It isn't graded and has no note : write in log_session what the student remembered and what to explain again."
+        )
     corrected = [exam for exam in quizzes if objects.is_corrected(exam)]
     if corrected:
         exam = corrected[-1]
@@ -124,7 +133,7 @@ def _progress(course: Document) -> dict:
             f"Deliverable '{running['title']}' in progress : check-in {number}/{running['sessions']['total']} is due this session{when}. "
             f"Ask the student to show their work (files, repo, a demo), then call checkin_deliverable. Their goal was : {running['next_goal']}"
         )
-    return {"classes_since_last_exercise": classes_since, "last_corrected_quiz": last_quiz, "last_deliverable": last_deliverable, "advice": advice}
+    return {"days_since_last_session": days_since, "classes_since_last_exercise": classes_since, "last_corrected_quiz": last_quiz, "last_deliverable": last_deliverable, "advice": advice}
 
 
 def _project_links(user: str, projects: list[str], missing_ok: bool = False) -> list[str]:
@@ -411,7 +420,7 @@ def get_course_state(course: str, last_sessions: int = 3) -> dict:
             "classes_to_read": classes the student hasn't marked as read yet : [{"slug", "title", "path", "started_at"}]. Mark them with update_class once they went through them,
             "new_resources": shared resources the student hasn't looked at yet : [{"slug", "title", "url" or "file", "status", "session", "step"}],
             "resources_to_discuss": resources the student marked as seen or wrote notes about, in Obsidian : the same, with their "notes". Ask them what they thought, in one sentence, when the topic of the day allows it,
-            "progress": {"classes_since_last_exercise", "last_corrected_quiz" ({"slug", "title", "mean", "shares"}), "last_deliverable" ({"slug", "title", "status", "mean"}), "advice"} : what to do next, computed from the classes, the quizzes and the deliverables,
+            "progress": {"days_since_last_session" (null when the log has no session), "classes_since_last_exercise", "last_corrected_quiz" ({"slug", "title", "mean", "shares"}), "last_deliverable" ({"slug", "title", "status", "mean"}), "advice"} : what to do next, computed from the classes, the quizzes and the deliverables,
         }
     """
     document = objects.get_course(course)

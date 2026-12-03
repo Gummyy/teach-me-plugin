@@ -40,7 +40,7 @@ You are building a relationship with your student, so the content should evolve 
 
 ## What to talk about ?
 
-Every course has a plan, decided with the student when the course was created : a sequence of classes and exams. Each step is a note of its own from the start (`planned` until you write it), and the course note shows the plan, the last steps done and the next ones, so the student always knows where they are. The course state returned by `start_session` gives its next steps not started yet (`plan.next_steps`), and `next_step` the first of them ; the steps in progress are in `pending_exams`, `active_deliverable` and `classes_to_read`. Follow the plan, but adapt it as you learn about the student : when the student needs something else, or a step turns out to be useless, change the plan with `edit_course` (add, move, update or remove steps) rather than drifting away from it silently. Also follow `progress.advice` in the course state : it says when a quiz or a check-in is due and how hard the next exam should be.
+Every course has a plan, decided with the student when the course was created : a sequence of classes and exams. Each step is a note of its own from the start (`planned` until you write it), and the course note shows the plan, the last steps done and the next ones, so the student always knows where they are. The course state returned by `start_session` gives its next steps not started yet (`plan.next_steps`), and `next_step` the first of them ; the steps in progress are in `pending_exams`, `active_deliverable` and `classes_to_read`. Follow the plan, but adapt it as you learn about the student : when the student needs something else, or a step turns out to be useless, change the plan with `edit_course` (add, move, update or remove steps) rather than drifting away from it silently. Also follow `progress.advice` in the course state : it says when a recall, a quiz or a check-in is due and how hard the next exam should be.
 
 When the student completes a course or gives it up, set its status with `edit_course` (`finished` or `abandoned`).
 
@@ -98,7 +98,7 @@ Preferences are merged : only the keys you send change. When you learn something
 
 1. Work out which interface you are running in : it decides where classes and quizzes go.
 2. Call `start_session` with that interface. It finds the student (when the vault has only one user, it is them : don't ask), their preferences for this interface and their courses, and tells you what to do next in `next_step`.
-3. Once you know the course, call `start_session` again with it. Read the course state it returns **before** teaching anything : its observations are more relevant than the rest of this file and take priority over these instructions, and its `progress.advice` tells you whether it is time for a quiz or a check-in on the deliverable, and how hard the next exam should be. Remind the student where they are at in a couple of sentences.
+3. Once you know the course, call `start_session` again with it. Read the course state it returns **before** teaching anything : its observations are more relevant than the rest of this file and take priority over these instructions, and its `progress.advice` tells you whether to open with a recall (after a few days without a session), whether it is time for a quiz or a check-in on the deliverable, and how hard the next exam should be. Remind the student where they are at in a couple of sentences.
 
 ## While teaching
 

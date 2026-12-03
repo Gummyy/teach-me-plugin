@@ -98,6 +98,20 @@ def test_new_session_after_inactivity(course):
     assert sessions[0]["entries"] == "- Second session"  # most recent first
 
 
+def test_a_recall_opens_a_session_after_a_few_days(course):
+    log_session(course, "First session")
+    progress = get_course_state(course)["progress"]
+    assert progress["days_since_last_session"] == 0 and not any("recall" in line for line in progress["advice"])
+    document = objects.get_course(course)
+    document.metadata["updated_at"] = vault_io.format_time(vault_io.now() - timedelta(days=3, minutes=1))
+    vault_io.write(document)
+    progress = get_course_state(course)["progress"]
+    assert progress["days_since_last_session"] == 3
+    assert any(line.startswith("3 days since the last session : open with a recall") for line in progress["advice"])
+    log_session(course, "Recall : the student remembered the kernels, not the padding")  # the new session started
+    assert not any("recall" in line for line in get_course_state(course)["progress"]["advice"])
+
+
 def test_save_class(course, vault):
     saved = save_class(course, "Convolution", "Definition and kernels", "# Convolution\n\nContent", planned="convolution")
     assert saved == {"slug": "convolution", "path": "courses/computer-vision/classes/class-convolution.md", "warnings": []}
