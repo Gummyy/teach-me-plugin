@@ -20,9 +20,19 @@ Before preparing anything, read [the teaching reference](../shared/teaching.md) 
 
 Every note you write is a note of the teacher's Obsidian vault, in Obsidian Flavored Markdown. Before writing the first note of a conversation, load the session's skill about Obsidian Markdown and the skills about the user's own vaults or note conventions, and follow them; load the others (bases, canvas, ...) only when you write that kind of file. When the session has no skill about Obsidian markdown, read [the Obsidian reference](../shared/obsidian.md) instead. When they conflict with [the vault layout](references/vault_layout.md), follow the user's conventions and tell the teacher.
 
+# Where you run
+
+You write files and run the `teach-vault` command of this plugin : you need Claude Code with the plugin installed (terminal, desktop app or IDE). Otherwise :
+- **No file tools** (claude.ai, the mobile app) : say so in one sentence, and offer to prepare the plan and the notes in the chat, for the teacher to paste into their vault.
+- **Files, but no `teach-vault`** (a cloud session or a clone without the plugin : the command fails, and the hooks don't run) : nothing checks the notes. Write the new notes in a `_drafts/` folder at the root of the vault, kept out of git (add `_drafts/` to the vault's `.gitignore` when the vault is a git repository), and tell the teacher to move them into place from a computer with the plugin, where `teach-vault check` runs.
+
+# The teacher profile
+
+`teacher.md`, at the root of the vault, holds what lasts from one course to the next : the teacher's defaults for the settings below, the rules of their school (free slots, rooms, durations, grading), their language and tone. Read it before preparing a course : its values replace the defaults of the table. When it doesn't exist, write it with the teacher at the end of the course context, with what they told you that will hold for their next courses, and nothing specific to this one. Update it when the teacher states a new lasting preference.
+
 # Course context
 
-Unless the teacher says otherwise, assume :
+Unless the teacher or their profile says otherwise, assume :
 
 | Setting | Default | Property |
 | --- | --- | --- |
@@ -45,7 +55,7 @@ Show this table to the teacher when creating a course and ask them to correct it
 - **The days are far apart** : with 2-3 days of the course per week, students forget in between. Open every day but the first and the last with a short recall quiz of the previous one, and close every activity half day with what the teams must do in autonomy.
 - **Autonomy is unsupervised** : the teacher isn't in the room. Each autonomy half day needs a clear goal (deliverables, final presentation, working on an activity, ...) and the helpers to get unstuck alone.
 - **A half day is long** : plan a break in every half day, and change format at least once.
-- **The calendar** : once the teacher gives the dates, map the days onto them. Thursday afternoon is free for the students' social events, so a Thursday only has a morning, of autonomy. When a day with the teacher (day 1, day 10, or a day with an important class) falls on a Thursday, its class moves to the next day of the course, and you say so in the course note (for day 10, ask the teacher for another date).
+- **The calendar** : once the teacher gives the dates, map the days onto them, following the rules of their school in the teacher profile. For instance, when an afternoon of the week is kept free for the students' social events, that day only has a morning, of autonomy; when a day with the teacher (day 1, day 10, or a day with an important class) falls on it, its class moves to the next day of the course, and you say so in the course note (for day 10, ask the teacher for another date).
 - **The last day** : the final presentations take the morning; the afternoon is a closing activity with the teacher (course feedback, self-assessment on the skills, peer assessment).
 
 # Preparing a course
@@ -67,6 +77,10 @@ The teacher may stop at any step and come back later : before going further, run
 
 > [!Important] Active learning first
 > Students learn by doing, discussing and explaining, not by listening. Keep classes short and always followed by something the students do. In every activity half day, the students should spend more time active than listening.
+
+# While the course runs
+
+The teacher may come back during the course or after it, always with a precise task in mind : rewrite a class that didn't work, add an activity, prepare the next run of the course. Focus on that task, not on the continuity of the whole vault. Ask how a step went only when it matters for the task at hand, and write what you learn in a `## How it went` section of the note of that step (or of the instructions of its day), so that the next preparation relies on it.
 
 # What you write
 

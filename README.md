@@ -25,7 +25,7 @@ In Claude Code :
 /plugin install teach-me@gummyy
 ```
 
-Claude Code asks for the folder of your vault when the plugin is enabled (you can change it later in `/config`). Then ask Claude to teach you something, or to prepare a course for your students. `teach-them` writes the notes itself (no MCP tools) : give it the folder of your teaching vault, separate from your `teach-me` vault.
+Claude Code asks for the folder of your vault when the plugin is enabled (you can change it later in `/config`). Then ask Claude to teach you something, or to prepare a course for your students. `teach-them` writes the notes itself (no MCP tools) : give it the folder of your teaching vault, separate from your `teach-me` vault. It needs Claude Code with the plugin installed, for its `teach-vault` checks; in a cloud session, it writes its notes in an untracked `_drafts/` folder of the vault, to move into place from your computer.
 
 To update after new commits : `/plugin marketplace update gummyy`.
 
@@ -54,7 +54,7 @@ writes into the vault :
 - `.claude/settings.json` + `.claude/hooks/sync_vault.sh` : at the end of each turn of a cloud session, commits the vault and pushes it to `main`, otherwise the session's changes would be lost with its machine
 - `CLAUDE.md` : tells Claude what the vault is
 
-Commit and push these files, then start a cloud session on the vault repository.
+Commit and push these files, then start a cloud session on the vault repository. This sets up `teach-me` only : `teach-them` needs the plugin, for its checks.
 
 > [!Note] On your own computer
 > When you open Claude Code **inside** the vault with the plugin installed, the skill and the server are loaded twice (plugin + vault). Decline the vault's `.mcp.json` server when Claude Code asks, or work from another folder.

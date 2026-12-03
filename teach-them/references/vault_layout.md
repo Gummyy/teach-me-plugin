@@ -9,6 +9,7 @@ Write into the teacher's teaching vault : the folder the teacher names, or else 
 ## Folders and files
 
 ```
+teacher.md                                       (the teacher profile)
 projects/project-<project>.md
 skills/skill-<skill>.md
 courses/<course>/course-<course>.md
@@ -34,8 +35,8 @@ Every note starts with a YAML frontmatter. Quote the wikilinks. For the dates, u
 
 | Property | Notes | Value |
 | --- | --- | --- |
-| `type` | all | `course`, `project`, `skill`, `class`, `activity`, `quiz`, `autonomy`, `deliverable`, `presentation`, `instructions` or `helper` |
-| `course` | all but projects and skills | `"[[course-<course>]]"` |
+| `type` | all | `teacher`, `course`, `project`, `skill`, `class`, `activity`, `quiz`, `autonomy`, `deliverable`, `presentation`, `instructions` or `helper` |
+| `course` | all but the teacher profile, projects and skills | `"[[course-<course>]]"` |
 | `created_at`, `updated_at` | all | dates (or the vault's own date properties) |
 | `description` | steps, helpers | one sentence, shown in the plan and the extra activities |
 | `section` | skills | the section of the skill, as in the course note, e.g. `"1 · Simple Select queries"` |
@@ -69,7 +70,7 @@ Every note says who may see it with its `audience` property. A student note keep
 | Activity | the instructions for the students; the run sheet, the debrief and the rest go in a teacher block |
 | Quiz | the instructions, handed out on the day; the 3 other sections go in a teacher block |
 | Deliverable, presentation | the instructions, with the criteria of a deliverable; the 3 other sections go in a teacher block |
-| Instructions | nothing : `audience: teacher` |
+| Instructions, teacher profile | nothing : `audience: teacher` |
 | Helper | as each one says, with its `audience` |
 
 A student note links to a teacher note only inside a teacher block.

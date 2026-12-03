@@ -205,6 +205,18 @@ def test_export_builds_the_student_vault(vault, tmp_path, capsys):
     assert "For the teacher" not in course and "[[helper-cheat-sheet|Cheat sheet]]" in course
 
 
+def test_the_teacher_profile_is_checked_but_never_exported(vault, tmp_path, capsys):
+    (vault / "teacher.md").write_text(
+        "---\ntype: teacher\naudience: teacher\n---\n\n# Teacher profile\n\nWednesday afternoon is free. Uses [[skill-select]] as a first skill.\n",
+        encoding="utf-8",
+    )
+    code, out = check(vault, capsys)
+    assert code == 0, out
+    destination = tmp_path / "student"
+    assert main(["export", str(vault), str(destination)]) == 0
+    assert not (destination / "teacher.md").exists()
+
+
 def test_export_turns_the_links_to_teacher_notes_into_text(vault, tmp_path):
     edit(vault, "courses/sql/autonomy/autonomy-first-queries.md", "Use the", "Read [[instructions-day-1|the plan of day 1]]. Use the")
     main(["export", str(vault), str(tmp_path / "student")])
