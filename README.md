@@ -13,6 +13,7 @@ A Claude Code plugin with two skills :
 | `teach-me-mcp/`            | The MCP server : the memory of the teacher, stored in the vault      |
 | `.claude-plugin/`          | The Claude Code plugin manifest and the marketplace that lists it    |
 | `plugin.json`, `mcp.json`, `.agents/plugins/` | The Codex plugin ([Agent Plugins](https://agent-plugins.org/) format) and its marketplace |
+| `.antigravity-plugin/`, `mcp_config.json`, `hooks.json` | The Antigravity plugin : its manifest, MCP server and `teach-them` hooks (`scripts/antigravity_hook.sh`) |
 | `scripts/setup_vault.py`   | Makes a vault usable in cloud sessions (see below)                   |
 
 ## Install
@@ -37,6 +38,14 @@ codex plugin marketplace add Gummyy/teach-me-plugin
 ```
 
 then, in Codex, open `/plugins` and install `teach-me` from the `gummyy` marketplace (or from the plugins page of the ChatGPT desktop app). Codex plugins can't ask for a setting : the first time, the model asks you for the folder of your vault and writes it into `~/.config/teach-me/config.json` (`{"vault": "/path/to/vault"}`), which you can also write yourself. The `teach-them` checks run as hooks only in the desktop app, once you trusted them : elsewhere, `teach-them` runs `teach-vault check` itself. To update : `codex plugin marketplace upgrade gummyy`.
+
+### Antigravity CLI
+
+```bash
+agy plugin install https://github.com/Gummyy/teach-me-plugin
+```
+
+The plugin is installed disabled, until you give the folder of your vault : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACH_ME_VAULT`, and enable it. Antigravity's marketplaces are run by Google (`antigravity-plugins-official`, and `antigravity-plugins-partners` through a submission form) : until the plugin is listed there, install it from its GitHub URL as above. To update, install it again.
 
 ## Develop
 

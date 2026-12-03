@@ -1,0 +1,24 @@
+{
+  "teach-them": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./scripts/antigravity_hook.sh record",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bash ./scripts/antigravity_hook.sh stop",
+        "timeout": 120
+      }
+    ]
+  }
+}

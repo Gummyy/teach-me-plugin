@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "teach-me",
+  "displayName": "teach-me",
+  "version": "0.4.0",
+  "description": "A teacher that remembers you : classes, quizzes, project deliverables and a report card, kept in your own Obsidian vault. And a teaching partner that prepares courses for your students.",
+  "author": {
+    "name": "Gummyy",
+    "url": "https://github.com/Gummyy"
+  },
+  "homepage": "https://github.com/Gummyy/teach-me-plugin",
+  "repository": "https://github.com/Gummyy/teach-me-plugin",
+  "keywords": ["education", "learning", "teaching", "obsidian", "mcp"],
+  "suggestedPrompts": ["Teach me something new", "Let's continue my course", "Help me prepare a course for my students"]
+}

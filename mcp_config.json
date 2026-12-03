@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "teach-me": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--frozen", "--project", "${PLUGIN_ROOT}/teach-me-mcp", "teach-me-mcp"],
+      "env": {
+        "TEACH_ME_VAULT": "${TEACH_ME_VAULT}",
+        "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/venv"
+      },
+      "variables": [
+        {
+          "name": "TEACH_ME_VAULT",
+          "title": "Vault folder",
+          "description": "Folder of the Obsidian vault where teach-me keeps your courses (created if it doesn't exist). Ideally a git repository, so that your progress is versioned."
+        }
+      ]
+    }
+  }
+}
