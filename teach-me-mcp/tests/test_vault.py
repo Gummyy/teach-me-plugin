@@ -15,9 +15,41 @@ def vault_module_write(path: Path, metadata: dict) -> None:
     vault_module.write(Document(path, metadata))
 
 
-def test_missing_vault_env(monkeypatch):
+def test_missing_vault_env(tmp_path, monkeypatch):
     monkeypatch.delenv(vault.VAULT_ENV, raising=False)
-    with pytest.raises(ToolError, match=vault.VAULT_ENV):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    with pytest.raises(ToolError, match=vault.VAULT_ENV) as error:
+        vault.vault_path()
+    assert str(tmp_path / "config" / "teach-me" / "config.json") in str(error.value)
+
+
+@pytest.mark.parametrize("value", [None, "", "${user_config.vault_path}", "${TEACH_ME_VAULT}"])
+def test_vault_from_the_config_file(tmp_path, monkeypatch, value):
+    if value is None:
+        monkeypatch.delenv(vault.VAULT_ENV, raising=False)
+    else:
+        monkeypatch.setenv(vault.VAULT_ENV, value)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    (tmp_path / "config" / "teach-me").mkdir(parents=True)
+    vault.config_file().write_text('{"vault": "%s"}' % (tmp_path / "my-vault").as_posix())
+    assert vault.vault_path() == (tmp_path / "my-vault").resolve()
+    assert (tmp_path / "my-vault").is_dir()
+
+
+def test_the_environment_wins_over_the_config_file(tmp_path, monkeypatch):
+    monkeypatch.setenv(vault.VAULT_ENV, str(tmp_path / "env-vault"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    (tmp_path / "config" / "teach-me").mkdir(parents=True)
+    vault.config_file().write_text('{"vault": "%s"}' % (tmp_path / "file-vault").as_posix())
+    assert vault.vault_path() == (tmp_path / "env-vault").resolve()
+
+
+def test_unreadable_config_file_counts_as_missing(tmp_path, monkeypatch):
+    monkeypatch.delenv(vault.VAULT_ENV, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    (tmp_path / "config" / "teach-me").mkdir(parents=True)
+    vault.config_file().write_text("not json")
+    with pytest.raises(ToolError, match="Ask the user"):
         vault.vault_path()
 
 

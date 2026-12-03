@@ -43,13 +43,38 @@ _FRONTMATTER = markdown.FRONTMATTER
 # --------------------------------------------------------------------------- #
 
 
+def config_file() -> Path:
+    """The file giving the vault when the MCP server's configuration doesn't : `~/.config/teach-me/config.json`.
+
+    For the agents whose plugins can't ask the user for a setting (Codex, OpenCode) : the model writes
+    it once, with the folder the user gave.
+    """
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "teach-me" / "config.json"
+
+
+def _configured_vault() -> Optional[str]:
+    try:
+        data = json.loads(config_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    value = data.get("vault") if isinstance(data, dict) else None
+    return value if isinstance(value, str) and value.strip() else None
+
+
 def vault_path() -> Path:
-    """Returns the root of the vault, read from the TEACH_ME_VAULT environment variable."""
-    raw = os.environ.get(VAULT_ENV)
+    """Returns the root of the vault : the TEACH_ME_VAULT environment variable, else the `vault` of `config_file()`.
+
+    A variable left unexpanded by the agent (`${...}`) counts as unset.
+    """
+    raw = os.environ.get(VAULT_ENV, "").strip()
+    if not raw or raw.startswith("${"):
+        raw = _configured_vault() or ""
     if not raw:
         raise ToolError(
-            f"The {VAULT_ENV} environment variable is not set. "
-            "Ask the user to set it to the folder of their vault in the configuration of the MCP server."
+            f"No vault is configured : the {VAULT_ENV} environment variable is not set, and {config_file()} doesn't exist. "
+            "Ask the user for the folder of their vault (created if it doesn't exist), "
+            f'write {{"vault": "<folder>"}} to {config_file()}, then call the tool again.'
         )
     path = Path(raw).expanduser().resolve()  # a relative path is relative to the working directory
     path.mkdir(parents=True, exist_ok=True)
