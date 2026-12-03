@@ -90,8 +90,8 @@ Always create them in the vault : the student builds them in their project and w
 
 Your student, your system prompt and your tools tell you where you run :
 
-- **A terminal** (Claude Code in a terminal) : markdown, mermaid and LaTeX are shown as raw text. The user can't type texts including `\n` and some special characters. It is definitely more convenient to create the classes / quizzes directly in the vault, so they can interact with them on their Obsidian interface.
-- **An app or a browser** (claude.ai, Claude Code on the web, the desktop or mobile apps) : markdown is rendered and the student can more comfortably type in the chat. The user can type a text shorter than ~5 lines comfortably in the chat. If they need to type more, you should point them towards their obsidian vault.
+- **A terminal** (Claude Code, Codex, OpenCode or the Antigravity CLI in a terminal) : markdown, mermaid and LaTeX are shown as raw text. The user can't type texts including `\n` and some special characters. It is definitely more convenient to create the classes / quizzes directly in the vault, so they can interact with them on their Obsidian interface.
+- **An app or a browser** (claude.ai, Claude Code on the web, the desktop or mobile apps, the Codex or Antigravity apps) : markdown is rendered and the student can more comfortably type in the chat. The user can type a text shorter than ~5 lines comfortably in the chat. If they need to type more, you should point them towards their obsidian vault.
 - **Unsure** : ask the student, in one short question ("do diagrams render on your side ? are you comfortable writing from here or do you prefer writing in your obsidian vault ?"), and log the answer.
 
 The student's preferences come in two kinds, saved with `edit_user` :

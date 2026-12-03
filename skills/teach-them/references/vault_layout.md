@@ -90,14 +90,16 @@ Write the markers, each on its own line, and leave the blocks empty : `teach-vau
 
 ## The vault scripts
 
-The `teach-vault` command of this plugin works on a vault given as its argument :
+The `teach-vault` command of this plugin works on a vault given as its argument. `<plugin>` is the root of the plugin, the folder holding `teach-me-mcp/` two levels above this skill's `SKILL.md` (`${CLAUDE_PLUGIN_ROOT}` in Claude Code) :
 
 ```bash
-uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp" teach-vault plan <vault>                 # rebuild the generated tables
-uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp" teach-vault check <vault>                # what fails : links, skills evaluated, recalls, exam sections, teacher links ; warnings on the rhythm of the plan
-uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp" teach-vault export <vault> <destination> # the student version, then its links checked
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault plan <vault>                 # rebuild the generated tables
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault check <vault>                # what fails : links, skills evaluated, recalls, exam sections, teacher links ; warnings on the rhythm of the plan
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault export <vault> <destination> # the student version, then its links checked
 ```
 
-- **At the end of each turn** : the plugin's hooks run `plan` then `check` on a vault you edited, so you don't run them yourself.
+When the plugin's folder can't be written to (`uv` fails to create its environment there), run the same commands with `uvx --quiet --from "git+https://github.com/Gummyy/teach-me-plugin#subdirectory=teach-me-mcp" teach-vault` instead of `uv run ... teach-vault`.
+
+- **At the end of each turn** : where the plugin's hooks run, they run `plan` then `check` on a vault you edited, so you don't run them yourself; elsewhere, run them yourself (see [where you run](../SKILL.md#where-you-run)).
 - **Continuing a course** : run `plan` before reading the course note, since the hooks don't see the teacher's own edits in Obsidian.
 - **The student version** : run `export` when the teacher asks for it, into a folder the teacher names, never inside the teacher's vault.

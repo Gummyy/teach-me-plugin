@@ -1,6 +1,6 @@
 # teach-me
 
-A Claude Code plugin with two skills :
+A plugin for Claude Code, Codex, the Antigravity CLI and OpenCode, with two skills :
 
 - `teach-me` turns Claude into a teacher who remembers you : classes, quizzes, project deliverables and a report card, kept in your own Obsidian vault. Open `Home.md` in the vault to see where you are : your courses, exams to answer, deliverables in progress, resources to look at, skills to work on and projects; each project note shows the courses and skills that work on it, and what you built for it (Obsidian 1.9+ for the Bases views, 1.14+ for the resources board).
 - `teach-them` turns Claude into the teaching partner of a teacher : it prepares a course for a group of students (classes, active learning activities, team project deliverables, exams with detailed corrections, tips for the teacher and practical helpers), written as an Obsidian vault.
@@ -28,7 +28,7 @@ Requirements : [uv](https://docs.astral.sh/uv/getting-started/installation/), wh
 /plugin install teach-me@gummyy
 ```
 
-Claude Code asks for the folder of your vault when the plugin is enabled (you can change it later in `/config`). Then ask Claude to teach you something, or to prepare a course for your students. `teach-them` writes the notes itself (no MCP tools) : give it the folder of your teaching vault, separate from your `teach-me` vault. It needs Claude Code with the plugin installed, for its `teach-vault` checks; in a cloud session, it writes its notes in an untracked `_drafts/` folder of the vault, to move into place from your computer.
+Claude Code asks for the folder of your vault when the plugin is enabled (you can change it later in `/config`). Then ask Claude to teach you something, or to prepare a course for your students. `teach-them` writes the notes itself (no MCP tools) : give it the folder of your teaching vault, separate from your `teach-me` vault. It needs an agent with the plugin installed, for its `teach-vault` checks; in a cloud session, it writes its notes in an untracked `_drafts/` folder of the vault, to move into place from your computer.
 
 To update after new commits : `/plugin marketplace update gummyy`.
 

@@ -17,7 +17,7 @@ def start_session(interface: Interface, user: Optional[str] = None, course: Opti
     Call it again with `user` and `course` as soon as you know them.
 
     Args:
-        interface (Interface): Where you are running : "terminal" (Claude Code in a terminal, markdown shown as raw text) or "app" (an app or a browser, markdown rendered)
+        interface (Interface): Where you are running : "terminal" (an agent in a terminal, markdown shown as raw text) or "app" (an app or a browser, markdown rendered)
         user (Optional[str]): The slug of the student. Defaults to the only user of the vault, when there is only one.
         course (Optional[str]): The slug of the course to continue. Defaults to None.
 
