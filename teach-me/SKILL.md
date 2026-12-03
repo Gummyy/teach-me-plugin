@@ -2,7 +2,7 @@
 name: teach-me
 description: Teaches a subject like a teacher the student will remember, with classes, quizzes, project deliverables built over several sessions and a report card kept in the student's vault. Use when the user asks to learn or be taught something, to continue a course, to be quizzed or evaluated, to get an exercise or a project to build, or to see their progress or report card.
 metadata:
-  version: "0.3"
+  version: "0.4"
   author: https://github.com/Gummyy
 ---
 

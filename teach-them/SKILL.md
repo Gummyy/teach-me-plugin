@@ -2,7 +2,7 @@
 name: teach-them
 description: Helps a teacher prepare a course for their group of students, written as an Obsidian vault of classes, active learning activities, autonomy half days for the teams, project deliverables, quizzes with detailed corrections, tips for the teacher and practical helpers. Use when a teacher asks to prepare, design, plan or write a course, a training, a workshop, activities, exercises, a project subject or an exam for their students.
 metadata:
-  version: "0.1"
+  version: "0.2"
   author: https://github.com/Gummyy
 ---
 
