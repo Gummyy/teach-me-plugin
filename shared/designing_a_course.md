@@ -41,7 +41,7 @@ Think the course all the way through before writing any of it : the sequence of 
 
 A good plan :
 - evaluates every skill of the course in at least one exam, the most important ones several times,
-- has an exercise at least every 3 classes,
+- has exercises often enough, at the rhythm of the skill (see [Exercise often](teaching.md#pedagogical-progression)),
 - alternates presentations of the concepts and deep dives (explore widely, then describe thoroughly),
 - builds the projects with deliverables : the milestones of each project, started early enough to run alongside the classes, each sized to the time the students have to build it on their own.
 

@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
+from teach_me import rules
 from teach_me.vault import markdown
 from teach_me.vault.notes import EXAMS, Note, Vault
-from teach_me.vault.plan import coverage
 
 EXAM_SECTIONS = {
     "instructions for the students": "Instructions for the students",
@@ -16,6 +16,9 @@ EXAM_SECTIONS = {
     "tips": "Tips to guide the students",
 }
 """The 4 sections of an exam : the start of their heading, and its full name for the messages."""
+AUTONOMY_PER_DELIVERY = 2
+"""No more than 2 autonomy half days in a row without a deliverable or an activity (see `teach_me.rules`)."""
+MIN_DELIVERABLES = 2
 POSTPONED = re.compile(r"^>\s*\[!todo\]", re.IGNORECASE | re.MULTILINE)
 
 
@@ -54,9 +57,9 @@ def teacher_links(vault: Vault) -> list[str]:
 def unevaluated_skills(vault: Vault) -> list[str]:
     errors = []
     for course in vault.courses():
-        for stem, (_, evaluated) in coverage(vault, course).items():
-            if not evaluated:
-                errors.append(f"{vault.notes[stem].relative}: evaluated by no chosen quiz, deliverable or presentation of {course.stem}")
+        exams = [step.links_to("skills") for step in vault.steps(course, ("chosen",)) if step.type in EXAMS]
+        for stem in rules.unevaluated((skill.stem for skill in vault.skills(course)), exams):
+            errors.append(f"{vault.notes[stem].relative}: evaluated by no chosen quiz, deliverable or presentation of {course.stem}")
     return errors
 
 
@@ -104,6 +107,35 @@ def note_errors(vault: Vault) -> list[str]:
 def postponed(vault: Vault) -> list[str]:
     """The exams whose expected outcome or correction is still a `> [!todo]` : not a failure, listed for the review."""
     return [exam.relative for exam in vault.of_type(*EXAMS) if exam.status != "dropped" and POSTPONED.search(exam.body)]
+
+
+def half_days(steps: list[Note]) -> list[Note]:
+    """The chosen steps in order, with the autonomy steps of the same half day counted once."""
+    kept: list[Note] = []
+    for step in steps:
+        previous = kept[-1] if kept else None
+        same_half_day = previous is not None and (previous.day(), previous.get("half_day")) == (step.day(), step.get("half_day"))
+        if not (step.type == "autonomy" and previous is not None and previous.type == "autonomy" and same_half_day):
+            kept.append(step)
+    return kept
+
+
+def plan_warnings(vault: Vault) -> list[str]:
+    """What a good plan should have, but the teacher may decide otherwise : listed, never a failure."""
+    found = []
+    for course in vault.courses():
+        steps = half_days(vault.steps(course, ("chosen",)))
+        kinds = [step.type for step in steps]
+        for first, last in rules.long_runs(kinds, ("autonomy",), ("deliverable", "activity"), AUTONOMY_PER_DELIVERY):
+            count = kinds[first : last + 1].count("autonomy")
+            found.append(
+                f"{course.relative}: {count} autonomy half days in a row without a deliverable or an activity "
+                f"({steps[first].stem} → {steps[last].stem}) : plan one of them at least every {AUTONOMY_PER_DELIVERY} autonomy half days"
+            )
+        lacking = rules.missing(kinds, "deliverable", MIN_DELIVERABLES)
+        if lacking:
+            found.append(f"{course.relative}: {kinds.count('deliverable')} deliverable(s) chosen, plan at least {MIN_DELIVERABLES} (preferably 3)")
+    return found
 
 
 def check(vault: Vault) -> list[str]:

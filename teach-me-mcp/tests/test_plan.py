@@ -42,7 +42,7 @@ def test_create_course_checks_the_plan(course):
     created = create_course("alice", "Subject", "", ["convolution", "cnn-architecture"], plan=[*classes, PLAN[1]], name="Other")
     assert created["warnings"] == [
         "No exam of the plan evaluates the skills cnn-architecture : add exams for them, or add them to the skills of planned exams.",
-        "4 classes in a row without a quiz (class-0 → class-3) : plan a quiz at least every 3 classes.",
+        "4 classes in a row without a quiz or a deliverable (class-0 → class-3) : plan one of them at least every 3 classes.",
     ]
     assert created["plan"][4]["slug"] == "convolution-quiz-2"  # the slugs planned by the other courses are taken
 

@@ -368,11 +368,15 @@ def test_a_deliverable_runs_alongside_the_course(clock, course):
     }
     assert "pet-detector" not in [step["slug"] for step in state["plan"]["next_steps"]]  # one deliverable at a time
     assert "check-in 1/3 is due this session" in _advice(course)[0]
+    clock.next(hours=1)
     for title in ("Kernels", "Padding", "Strides"):
         save_class(course, title, "", "Content")
-    assert any("3 classes since the last quiz" in line for line in _advice(course))  # the deliverable doesn't count as a quiz
+    assert any("3 classes since the last quiz or deliverable check-in" in line for line in _advice(course))
+    clock.next(hours=1)
     _checkin()
-    assert not any("is due this session" in line for line in _advice(course))
+    advice = _advice(course)
+    assert not any("is due this session" in line for line in advice)
+    assert not any("classes since" in line for line in advice)  # a check-in is an exercise too
     clock.next(hours=48)
     from teach_me.tools import start_session
 

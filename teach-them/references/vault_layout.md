@@ -92,7 +92,7 @@ The `teach-vault` command of this plugin works on a vault given as its argument 
 
 ```bash
 uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp" teach-vault plan <vault>                 # rebuild the generated tables
-uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp" teach-vault check <vault>                # what fails : links, skills evaluated, recalls, exam sections, teacher links
+uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp" teach-vault check <vault>                # what fails : links, skills evaluated, recalls, exam sections, teacher links ; warnings on the rhythm of the plan
 uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp" teach-vault export <vault> <destination> # the student version, then its links checked
 ```
 

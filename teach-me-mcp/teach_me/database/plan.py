@@ -24,6 +24,7 @@ from typing import Optional
 
 from teach_me.database import blocks, objects, vault
 from teach_me.database.vault import Document
+from teach_me import rules
 from teach_me.errors import ToolError
 
 STEP_KINDS = ("class", "quiz", "deliverable")
@@ -33,8 +34,8 @@ COURSE_STATUSES = ("active", "finished", "abandoned")
 PROGRESS = ("planned", "in progress", "done")
 """planned : nothing done yet. in progress : a class not read yet, an exam waiting for answers or for its correction, a deliverable being built.
 done : a class read, an exam corrected (or a deliverable abandoned)."""
-CLASSES_PER_EXAM = 3
-"""The skill asks for at least one quiz every 3 classes : a deliverable runs alongside the classes, it doesn't count."""
+CLASSES_PER_EXERCISE = 3
+"""No more than 3 classes in a row without a quiz or a deliverable (see `teach_me.rules`)."""
 NEXT_STEPS = 3
 """The number of steps to come returned with the state of a course."""
 PLANNED, DROPPED = "planned", "dropped"
@@ -179,27 +180,25 @@ def check_step_skills(skills: list, course_skills: list[str], where: str) -> lis
 
 
 def warnings(steps: list[dict], course_skills: list[str], projects: bool = False) -> list[str]:
-    """What a good plan should have : every skill evaluated by an exam, a quiz at least every 3 classes, and deliverables for the projects."""
+    """What a good plan should have : every skill evaluated by an exam, no more than 3 classes in a row without a quiz or a deliverable,
+    and deliverables for the projects."""
     found = []
-    if projects and not any(step["kind"] == "deliverable" for step in steps):
+    kinds = [step["kind"] for step in steps]
+    if projects and rules.missing(kinds, "deliverable", 1):
         found.append("The plan has no deliverable : plan the milestones of the projects as deliverables, started early enough to run alongside the classes.")
     exams = [step for step in steps if step["kind"] != "class"]
-    evaluated = {skill for step in exams for skill in step["skills"]}
-    missing = [skill for skill in course_skills if skill not in evaluated]
+    missing = rules.unevaluated(course_skills, (step["skills"] for step in exams))
     if missing:
         found.append(f"No exam of the plan evaluates the skills {', '.join(missing)} : add exams for them, or add them to the skills of planned exams.")
     for step in exams:
         if not step["skills"]:
             found.append(f"The exam '{step['slug']}' evaluates no skill : give it the skills its questions will evaluate.")
-    run: list[str] = []
-    for step in [*steps, None]:
-        if step is not None and step["kind"] != "quiz":
-            if step["kind"] == "class":
-                run.append(step["slug"])
-            continue
-        if len(run) > CLASSES_PER_EXAM:
-            found.append(f"{len(run)} classes in a row without a quiz ({run[0]} → {run[-1]}) : plan a quiz at least every {CLASSES_PER_EXAM} classes.")
-        run = []
+    for first, last in rules.long_runs(kinds, ("class",), ("quiz", "deliverable"), CLASSES_PER_EXERCISE):
+        count = kinds[first : last + 1].count("class")
+        found.append(
+            f"{count} classes in a row without a quiz or a deliverable ({steps[first]['slug']} → {steps[last]['slug']}) : "
+            f"plan one of them at least every {CLASSES_PER_EXERCISE} classes."
+        )
     return found
 
 

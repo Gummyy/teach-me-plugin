@@ -38,7 +38,7 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
 
 
 def run_check(vault_path: Path) -> int:
-    from teach_me.vault.check import check, postponed
+    from teach_me.vault.check import check, plan_warnings, postponed
     from teach_me.vault.notes import Vault
 
     vault = Vault(vault_path)
@@ -47,7 +47,10 @@ def run_check(vault_path: Path) -> int:
         print(error)
     for exam in postponed(vault):
         print(f"{exam}: expected outcome or correction postponed (> [!todo])")
-    print(f"{len(vault.notes)} notes checked, {len(errors)} failure(s).")
+    warnings = plan_warnings(vault)
+    for warning in warnings:
+        print(f"warning: {warning}")
+    print(f"{len(vault.notes)} notes checked, {len(errors)} failure(s), {len(warnings)} warning(s).")
     return 1 if errors else 0
 
 
@@ -76,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     plan_parser = commands.add_parser("plan", help="rebuild the plan, extra activities and skills coverage tables of every course note")
     plan_parser.add_argument("vault", type=Path)
     plan_parser.add_argument("--check", action="store_true", help="only report whether the tables are up to date (exit 1 if not)")
-    check_parser = commands.add_parser("check", help="links, skills evaluated, recalls, exam sections, teacher links")
+    check_parser = commands.add_parser("check", help="links, skills evaluated, recalls, exam sections, teacher links; warns about the rhythm of the plan")
     check_parser.add_argument("vault", type=Path)
     export_parser = commands.add_parser("export", help="build the student vault")
     export_parser.add_argument("vault", type=Path)

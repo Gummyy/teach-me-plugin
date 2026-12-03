@@ -52,6 +52,7 @@ The vault path is read from the `TEACH_ME_VAULT` environment variable (a relativ
 | `teach_me/database/deliverable.py` | Deliverables : milestones, the student's work, check-ins, statuses |
 | `teach_me/database/migrations.py` | The version of the vault and the migrations to the current format. `main()` is the `teach-me-migrate` command |
 | `teach_me/database/migration_<n>.py` | What migration `n` changes in the notes of a vault at version `n - 1` |
+| `teach_me/rules.py`            | The rules of a good plan, shared by the tools and `teach-vault check` |
 | `teach_me/vault/`              | The `teach-vault` command of the `teach-them` skill, and the frontmatter and wikilink parsing shared with the tools |
 | `tests/`                       | pytest suite, each test runs in a temporary vault                      |
 | `server.py`                    | Runs the server without installing it : `python server.py`             |
@@ -96,7 +97,7 @@ The vault scripts of the `teach-them` skill, whose vault the model writes itself
 
 ```bash
 uv run teach-vault plan <vault> [--check]               # rebuild the plan, extra activities and skills coverage tables of the course notes
-uv run teach-vault check <vault>                        # links, skills evaluated, daily recalls, exam sections, teacher links
+uv run teach-vault check <vault>                        # links, skills evaluated, daily recalls, exam sections, teacher links ; warns about the rhythm of the plan
 uv run teach-vault export <vault> <destination> [--force]  # the student vault, then its link checks
 ```
 

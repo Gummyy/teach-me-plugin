@@ -104,6 +104,32 @@ def test_check_passes_on_the_fixture_and_lists_the_postponed_corrections(vault, 
     assert "presentation-final.md: expected outcome or correction postponed" in out
 
 
+def autonomy(vault: Path, slug: str, day: int, half_day: str = "afternoon", order: int = 1) -> None:
+    (vault / f"courses/sql/autonomy/autonomy-{slug}.md").write_text(
+        f'---\ntype: autonomy\ncourse: "[[course-sql]]"\nday: {day}\nhalf_day: {half_day}\norder: {order}\nstatus: chosen\naudience: student\n---\n\n# {slug}\n',
+        encoding="utf-8",
+    )
+
+
+def test_check_warns_about_the_rhythm_without_failing(vault, capsys):
+    code, out = check(vault, capsys)
+    assert code == 0
+    assert "warning: courses/sql/course-sql.md: 0 deliverable(s) chosen, plan at least 2 (preferably 3)" in out
+    assert "autonomy half days in a row" not in out
+    autonomy(vault, "day-1", 1)
+    autonomy(vault, "day-2-bis", 2, order=2)  # the same half day as autonomy-first-queries : counted once
+    code, out = check(vault, capsys)
+    assert "autonomy half days in a row" not in out
+    autonomy(vault, "day-3", 3, half_day="morning")
+    code, out = check(vault, capsys)
+    assert code == 0, out  # the quiz and the class in between don't break the run
+    assert "3 autonomy half days in a row without a deliverable or an activity (autonomy-day-1 → autonomy-day-3)" in out
+    assert "0 failure(s), 2 warning(s)." in out
+    edit(vault, "courses/sql/activities/activity-joins-kata.md", "status: proposed", "status: chosen")
+    code, out = check(vault, capsys)
+    assert "autonomy half days in a row" not in out
+
+
 def test_check_reports_a_broken_link(vault, capsys):
     edit(vault, "courses/sql/classes/class-joins.md", "[[class-select#Content|the first class]]", "[[class-selekt]]")
     code, out = check(vault, capsys)
