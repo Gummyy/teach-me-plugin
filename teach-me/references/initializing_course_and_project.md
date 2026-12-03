@@ -20,7 +20,7 @@ sequenceDiagram
   teachme->>teachme : Thinks deeply about the description of the new course and its skills, asking the student to validate each decision.
 	teachme->>vault : Calls list_skills, then create_skills with the validated skills
 	vault-->>teachme : Returns the slugs of the skills (existing skills with the same name are reused)
-	teachme->>teachme : Plans the whole course : the sequence of its classes and exams
+	teachme->>teachme : Plans the whole course : the sequence of its classes, quizzes and deliverables
 	teachme->>user : Presents the plan
 	user-->>teachme : Asks for changes, or validates it
 	teachme->>vault : Calls create_course with the slugs of its skills and the plan, linking it to the defined project
@@ -60,6 +60,6 @@ Once you have gathered all these info :
 
 ### Planning the course
 
-Plan the course following [designing a course](../../shared/designing_a_course.md#planning-a-course). Each step has a kind : `class`, `quiz` or `project`. Present the plan to the student and validate it with them before calling `create_course`.
+Plan the course following [designing a course](../../shared/designing_a_course.md#planning-a-course). Each step has a kind : `class`, `quiz` or `deliverable` (the milestones of a project, see [deliverables](writing_exams.md#deliverables)). Present the plan to the student and validate it with them before calling `create_course`.
 
 `create_course` returns warnings when the plan misses one of the rules of a good plan : fix them with `edit_course`, or explain to the student why you keep them. The plan isn't fixed : `edit_course` adds, moves, updates or removes steps as the course goes.

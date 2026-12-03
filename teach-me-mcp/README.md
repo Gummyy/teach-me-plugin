@@ -41,7 +41,7 @@ The vault path is read from the `TEACH_ME_VAULT` environment variable (a relativ
 | Path                           | Content                                                                |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | `teach_me/server.py`           | The FastMCP server : registers the tools. `main()` is the `teach-me-mcp` command |
-| `teach_me/tools/`              | The 30 tools, as plain functions (docstrings are what the model reads), run one at a time under the lock of the vault |
+| `teach_me/tools/`              | The 32 tools, as plain functions (docstrings are what the model reads), run one at a time under the lock of the vault |
 | `teach_me/database/vault.py`   | Markdown files, frontmatter, slugs, checked links, time                |
 | `teach_me/database/objects.py` | Where each object lives in the vault, course content, session log, skill grades |
 | `teach_me/database/blocks.py`  | The parts of a note the tools generate, and the student's "My notes" section where their edits of a generated part move |
