@@ -72,9 +72,33 @@ claude --plugin-dir /path/to/teach-me-plugin
 
 Check the manifests with `claude plugin validate /path/to/teach-me-plugin`. The plugin's [hooks](hooks/hooks.json) serve `teach-them` : after a turn that edited a `teach-them` vault, they rebuild its plan and check it with `teach-vault` (they exit at once for any other file). The server has its own [README](teach-me-mcp/README.md) (tests, MCP Inspector).
 
-## Use it in cloud sessions and on your phone
+## Cloud sessions and your phone
 
-Cloud sessions (claude.ai/code, the Code tab of the mobile app, **Cloud** in the Desktop app) clone **one** repository and don't load plugins. So the vault repository carries what the session needs :
+### What every agent needs
+
+The vault lives on your computer, and the MCP server reads and writes it there. To follow a course from anywhere else, three things must hold, whatever the agent :
+
+- **The vault is a git repository with a remote** (GitHub, GitLab, ...) that the other machine can clone, and every session pushes its changes back : otherwise they are lost with the machine, or never reach your computer. Keep that repository private.
+- **The skill and the MCP server come with the vault** : cloud agents don't load your plugins, so the repository must carry them (for Claude Code, `scripts/setup_vault.py` below writes them).
+- **The MCP server runs next to the vault** : it is a local program (`uv` installs and runs it). Agents that only connect to MCP servers hosted on the internet (ChatGPT and Gemini on the web or on a phone, claude.ai chats) can't use it, so `teach-me` can't save anything there.
+
+`teach-them` needs the plugin itself, for its `teach-vault` checks : in a session without it, it writes its notes in an untracked `_drafts/` folder of the vault, to move into place from your computer.
+
+To **read** your vault on your phone, install Obsidian there and sync the vault : the Git community plugin of Obsidian (with the remote above), Obsidian Sync, or any file sync. To **chat** with the teacher from your phone, use one of the agent specific ways below.
+
+### By agent
+
+| Agent | From your phone or the cloud | Works ? |
+| --- | --- | --- |
+| Claude Code | cloud sessions (claude.ai/code, the Code tab of the mobile app, **Cloud** in the Desktop app), on a vault prepared with `setup_vault.py` (below) | ✅ `teach-me`, `teach-them` in `_drafts/` |
+| Claude Code | a session running on your computer, driven from the mobile app (Remote Control) : the plugin is loaded as usual | ✅ |
+| Codex | Codex cloud (chatgpt.com/codex) : it reads the skills stored in a repository, but its docs say local MCP servers "may not be available" there, and plugins aren't loaded : without the server, `teach-me` can't save anything | ❓ untested |
+| Antigravity | remote agents (antigravity.google.com) load none of your plugins, skills or local MCP servers | ❌ |
+| OpenCode | it runs where you start it, with no cloud sessions of its own | ❌ |
+
+### Claude Code cloud sessions
+
+Cloud sessions clone **one** repository from GitHub and don't load plugins. So the vault repository carries what the session needs :
 
 ```bash
 python scripts/setup_vault.py /path/to/your/vault
@@ -92,17 +116,15 @@ Commit and push these files, then start a cloud session on the vault repository.
 > [!Note] On your own computer
 > When you open Claude Code **inside** the vault with the plugin installed, the skill and the server are loaded twice (plugin + vault). Decline the vault's `.mcp.json` server when Claude Code asks, or work from another folder.
 
-## OpenAI and Google desktop and browser apps
+## Desktop apps
 
 | App | Works ? | How |
 | --- | --- | --- |
 | Codex in the ChatGPT desktop app | ✅ | the plugin, shared with the Codex CLI (on Windows, the app runs a native Codex, with `%USERPROFILE%\.codex` : install `uv` on Windows) |
 | Antigravity app | ✅ | the plugin, shared with the Antigravity CLI |
-| Codex cloud (chatgpt.com/codex) | ❓ untested | it reads the skills stored in a repository, but its docs say local MCP servers "may not be available" there, and plugins aren't loaded : without the server, `teach-me` can't save anything |
-| Antigravity remote agents (antigravity.google.com) | ❌ | they load none of your plugins, skills or local MCP servers |
-| ChatGPT and Gemini, on the web or on a phone | ❌ | they only connect to MCP servers hosted on the internet, and the vault is on your computer |
+| Claude Code in the Claude Desktop app | ✅ | the plugin, shared with the Claude Code CLI |
 
-Only the CLIs were tested, on Linux. The desktop apps load the same plugin, but on Windows they may run the `teach-them` hooks, written for bash, in PowerShell or cmd, where they would fail without a word : ask the agent to run `teach-vault check` at the end of the turn.
+Only the CLIs were tested, on Linux : the apps, macOS and Windows should work the same way. On Windows, the desktop apps may run the `teach-them` hooks, written for bash, in PowerShell or cmd, where they would fail without a word : ask the agent to run `teach-vault check` at the end of the turn.
 
 ## License
 
