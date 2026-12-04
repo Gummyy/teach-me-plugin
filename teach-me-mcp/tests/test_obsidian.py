@@ -14,10 +14,21 @@ def read(root, name):
 @pytest.mark.parametrize("scheme", list(obsidian.SCHEMES))
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_every_colour_is_readable_as_text(scheme, mode):
+    """The colours of the notes, and every heading between them and the second colour, on both backgrounds."""
     colours = getattr(obsidian.SCHEMES[scheme], mode)
     for name, colour in {**colours.colors, "accent": colours.accent}.items():
-        for background in (colours.background, colours.background_secondary):
-            assert obsidian.contrast(colour, background) >= 4.5, f"{scheme} {mode} {name} on {background}"
+        for weight in obsidian.HEADING_WEIGHTS:
+            heading = obsidian.mix(colour, colours.second, weight)
+            for background in (colours.background, colours.background_secondary):
+                assert obsidian.contrast(heading, background) >= 4.5, f"{scheme} {mode} {name} at {weight} on {background}"
+
+
+def test_the_snippet_mixes_the_headings_as_the_contrast_test_does():
+    snippet = obsidian.snippet_css()
+    for level, weight in enumerate(obsidian.HEADING_WEIGHTS, start=1):
+        expected = "var(--tm-note)" if weight == 1 else "var(--tm-second)" if weight == 0 else f"color-mix(in srgb, var(--tm-note) {round(weight * 100)}%, var(--tm-second))"
+        assert f"--tm-h{level}: {expected};" in snippet
+    assert "80cqw" in snippet and ".mermaid" in snippet
 
 
 def test_a_new_vault_gets_the_whole_student_profile(tmp_path):

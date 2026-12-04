@@ -5,6 +5,7 @@
 
 /* Defaults, when no scheme is enabled : the accent colour of the theme. */
 body {
+  --tm-second: var(--text-muted);
   --tm-lesson: var(--color-accent);
   --tm-practice: var(--color-yellow);
   --tm-exam: var(--color-red);
@@ -18,6 +19,15 @@ body {
   --tm-skill-rgb: var(--color-purple-rgb);
   --tm-resource-rgb: var(--color-cyan-rgb);
 }
+
+/* Wider notes on a computer : 80 % of the pane instead of Obsidian's 700 px (Settings → Editor → Readable line length).
+   In container units : the editor applies the width at several nested levels, where 80 % would shrink at each one. */
+body:not(.is-mobile) .workspace-leaf-content[data-type="markdown"] { container-type: inline-size; --file-line-width: 80cqw; }
+
+/* Mermaid diagrams, centred */
+.markdown-rendered .mermaid,
+.markdown-source-view .cm-preview-code-block .mermaid { display: flex; justify-content: center; }
+.markdown-rendered .mermaid svg { margin: 0 auto; }
 
 /* The colour and the label of each kind of note */
 .teach-me { --tm-note: var(--interactive-accent); --tm-note-rgb: var(--tm-lesson-rgb); --tm-label: ""; }
@@ -36,11 +46,21 @@ body {
 .teach-me-teacher { --tm-label: "🧑‍🏫 Teacher"; }
 .teach-me-instructions { --tm-label: "🔒 For the teacher"; }
 
-/* The title : a small label above it, its colour, and a band below it */
+/* Two colours : the title and the sections (h1, h2) in the colour of the note, the subsections and below in the second colour of the scheme */
+.teach-me {
+  --tm-h1: var(--tm-note);
+  --tm-h2: var(--tm-note);
+  --tm-h3: var(--tm-second);
+  --tm-h4: var(--tm-second);
+  --tm-h5: var(--tm-second);
+  --tm-h6: var(--tm-second);
+}
+
+/* The title : a small label above it, its colour, and a band below it, from one colour to the other */
 .teach-me .inline-title {
   color: var(--tm-note);
-  padding-bottom: 0.25em;
-  border-bottom: 3px solid rgba(var(--tm-note-rgb), 0.6);
+  padding-bottom: 0.3em;
+  background: linear-gradient(to right, var(--tm-note), var(--tm-second)) left bottom / 100% 3px no-repeat;
 }
 .teach-me .inline-title::before {
   content: var(--tm-label);
@@ -61,13 +81,31 @@ body {
 }
 
 /* The sections */
+.teach-me h1,
+.teach-me .HyperMD-header-1,
+.teach-me .cm-header-1 { color: var(--tm-h1); }
 .teach-me h2,
-.teach-me .HyperMD-header-2 { color: var(--tm-note); }
-.teach-me.markdown-rendered h2 { border-bottom: 1px solid rgba(var(--tm-note-rgb), 0.25); padding-bottom: 0.15em; }
+.teach-me .HyperMD-header-2,
+.teach-me .cm-header-2 { color: var(--tm-h2); }
+.teach-me h3,
+.teach-me .HyperMD-header-3,
+.teach-me .cm-header-3 { color: var(--tm-h3); }
+.teach-me h4,
+.teach-me .HyperMD-header-4,
+.teach-me .cm-header-4 { color: var(--tm-h4); }
+.teach-me h5,
+.teach-me .HyperMD-header-5,
+.teach-me .cm-header-5 { color: var(--tm-h5); }
+.teach-me h6,
+.teach-me .HyperMD-header-6,
+.teach-me .cm-header-6 { color: var(--tm-h6); }
+.teach-me.markdown-rendered h2 { border-bottom: 1px solid color-mix(in srgb, var(--tm-h2) 30%, transparent); padding-bottom: 0.15em; }
 
-/* Questions, hints and examples take the colour of the note */
+/* Questions and examples take the colour of the note, hints the second colour */
 .teach-me .callout[data-callout="question"],
 .teach-me .callout[data-callout="example"] { --callout-color: var(--tm-note); }
+.teach-me .callout[data-callout="tip"],
+.teach-me .callout[data-callout="hint"] { --callout-color: var(--tm-second); }
 
 /* The properties the tools need but the student never reads */
 .teach-me .metadata-property[data-property-key="id"],

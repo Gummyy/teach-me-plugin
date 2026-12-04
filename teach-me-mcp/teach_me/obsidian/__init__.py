@@ -60,6 +60,8 @@ class Mode:
     background_secondary: str
     colors: dict[str, str]
     """One colour per slot of SLOTS."""
+    second: str
+    """The second colour of the scheme, far from the first in hue : the subsections (h3 to h6) and the hints, and the end of the band under the title."""
 
 
 @dataclass(frozen=True)
@@ -75,27 +77,27 @@ SCHEMES: dict[str, Scheme] = {
     for scheme in (
         Scheme(
             "bear",
-            "the caramel and cream of the teach-me bear, on a warm paper : soft on the eyes for long reading",
-            Mode("#a3552b", "#fdfaf6", "#f5ede4", {"lesson": "#a3552b", "practice": "#80611a", "exam": "#a63b38", "work": "#556442", "skill": "#6b4f8a", "resource": "#356570"}),
-            Mode("#d9935f", "#1f1917", "#181311", {"lesson": "#e0a070", "practice": "#d9b65c", "exam": "#ec8a85", "work": "#a8b88a", "skill": "#b9a0d6", "resource": "#8bbdc8"}),
+            "the caramel and cream of the teach-me bear, with the slate blue of its laptop, on a warm paper : soft on the eyes for long reading",
+            Mode("#a3552b", "#fdfaf6", "#f5ede4", {"lesson": "#a3552b", "practice": "#80611a", "exam": "#a63b38", "work": "#556442", "skill": "#6b4f8a", "resource": "#356570"}, "#465378"),
+            Mode("#d9935f", "#1f1917", "#181311", {"lesson": "#e0a070", "practice": "#d9b65c", "exam": "#ec8a85", "work": "#a8b88a", "skill": "#b9a0d6", "resource": "#8bbdc8"}, "#a9b6dc"),
         ),
         Scheme(
             "forest",
-            "greens and earth tones, calm and natural",
-            Mode("#2f6b4f", "#f8fbf7", "#edf3eb", {"lesson": "#2f6b4f", "practice": "#6e6c14", "exam": "#a14e2a", "work": "#45607a", "skill": "#7a4e7e", "resource": "#286a6e"}),
-            Mode("#7cc29d", "#161c19", "#111613", {"lesson": "#7cc29d", "practice": "#cfcf6a", "exam": "#e39a74", "work": "#9bb6cc", "skill": "#c79ccb", "resource": "#7cc6c9"}),
+            "greens and ochre, calm and natural",
+            Mode("#2f6b4f", "#f8fbf7", "#edf3eb", {"lesson": "#2f6b4f", "practice": "#6e6c14", "exam": "#a14e2a", "work": "#45607a", "skill": "#7a4e7e", "resource": "#286a6e"}, "#86561a"),
+            Mode("#7cc29d", "#161c19", "#111613", {"lesson": "#7cc29d", "practice": "#cfcf6a", "exam": "#e39a74", "work": "#9bb6cc", "skill": "#c79ccb", "resource": "#7cc6c9"}, "#e0b36a"),
         ),
         Scheme(
             "ocean",
-            "blues and teals, the classic colours of a notebook",
-            Mode("#2b5c9e", "#f7f9fc", "#ecf1f8", {"lesson": "#2b5c9e", "practice": "#1f6f6f", "exam": "#ad4135", "work": "#80530f", "skill": "#6a4c9c", "resource": "#3b6638"}),
-            Mode("#7fb0ec", "#141922", "#10141b", {"lesson": "#7fb0ec", "practice": "#6fcaca", "exam": "#ec8c80", "work": "#e0b36a", "skill": "#b59ce6", "resource": "#93c98f"}),
+            "blues and coral, the classic colours of a notebook, warmed up",
+            Mode("#2b5c9e", "#f7f9fc", "#ecf1f8", {"lesson": "#2b5c9e", "practice": "#1f6f6f", "exam": "#ad4135", "work": "#80530f", "skill": "#6a4c9c", "resource": "#3b6638"}, "#a3442e"),
+            Mode("#7fb0ec", "#141922", "#10141b", {"lesson": "#7fb0ec", "practice": "#6fcaca", "exam": "#ec8c80", "work": "#e0b36a", "skill": "#b59ce6", "resource": "#93c98f"}, "#f0a08a"),
         ),
         Scheme(
             "plum",
-            "plum and berry, vivid without being loud",
-            Mode("#7b3f86", "#fbf8fc", "#f3ecf5", {"lesson": "#7b3f86", "practice": "#8f5219", "exam": "#a83556", "work": "#2b6662", "skill": "#3f5aa0", "resource": "#56662a"}),
-            Mode("#cf9ad8", "#1c1620", "#16111a", {"lesson": "#cf9ad8", "practice": "#e3a56a", "exam": "#ee8aa6", "work": "#7ecdc6", "skill": "#9db1ee", "resource": "#b9cb80"}),
+            "plum and teal, vivid without being loud",
+            Mode("#7b3f86", "#fbf8fc", "#f3ecf5", {"lesson": "#7b3f86", "practice": "#8f5219", "exam": "#a83556", "work": "#2b6662", "skill": "#3f5aa0", "resource": "#56662a"}, "#22696a"),
+            Mode("#cf9ad8", "#1c1620", "#16111a", {"lesson": "#cf9ad8", "practice": "#e3a56a", "exam": "#ee8aa6", "work": "#7ecdc6", "skill": "#9db1ee", "resource": "#b9cb80"}, "#7fcdc9"),
         ),
     )
 }
@@ -110,6 +112,17 @@ DEFAULT_SCHEME = "bear"
 def rgb(color: str) -> tuple[int, int, int]:
     value = color.lstrip("#")
     return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
+
+
+def mix(first: str, second: str, weight: float) -> str:
+    """`weight` of `first` and the rest of `second`, mixed in sRGB like CSS's color-mix(in srgb, ...)."""
+    return "#" + "".join(f"{round(a * weight + b * (1 - weight)):02x}" for a, b in zip(rgb(first), rgb(second)))
+
+
+HEADING_WEIGHTS = (1.0, 1.0, 0.0, 0.0, 0.0, 0.0)
+"""The share of the note's colour in the headings h1 to h6, the rest being the second colour of the scheme : the title and the
+sections (h1, h2) in the colour of the note, the subsections and below (h3 to h6) in the second colour. Two distinct colours
+rather than a mix : halfway between two far hues, a mix turns grey."""
 
 
 def contrast(foreground: str, background: str) -> float:
@@ -134,6 +147,7 @@ def _mode_css(selector: str, mode: Mode) -> str:
         f"--background-primary: {mode.background};",
         f"--background-secondary: {mode.background_secondary};",
     ]
+    lines.append(f"--tm-second: {mode.second};")
     for slot in SLOTS:
         lines.append(f"--tm-{slot}: {mode.colors[slot]};")
         lines.append(f"--tm-{slot}-rgb: {', '.join(str(value) for value in rgb(mode.colors[slot]))};")
