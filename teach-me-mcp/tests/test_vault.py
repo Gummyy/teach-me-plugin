@@ -227,3 +227,18 @@ def test_a_line_of_equal_signs_alone_is_not_a_conflict(vault):
     note = vault / "note.md"
     note.write_text("---\ntitle: Note\n---\n\nTitle\n=======\n", encoding="utf-8")
     assert vault_module.read(note).metadata == {"title": "Note"}
+
+
+def test_a_new_vault_is_an_obsidian_vault(tmp_path, monkeypatch):
+    monkeypatch.setenv(vault.VAULT_ENV, str(tmp_path / "new"))
+    assert (vault.vault_path() / ".obsidian").is_dir()
+    (tmp_path / "empty").mkdir()
+    monkeypatch.setenv(vault.VAULT_ENV, str(tmp_path / "empty"))
+    assert (vault.vault_path() / ".obsidian").is_dir()
+
+
+def test_a_folder_with_files_gets_no_obsidian_folder(tmp_path, monkeypatch):
+    (tmp_path / "notes.md").write_text("Mine")
+    monkeypatch.setenv(vault.VAULT_ENV, str(tmp_path))
+    assert vault.vault_path() == tmp_path.resolve()
+    assert not (tmp_path / ".obsidian").exists()

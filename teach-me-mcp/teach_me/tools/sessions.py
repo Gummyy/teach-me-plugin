@@ -22,11 +22,11 @@ def start_session(interface: Interface, user: Optional[str] = None, course: Opti
         course (Optional[str]): The slug of the course to continue. Defaults to None.
 
     Returns:
-        dict: {"interface", "user", "preferences", "courses", "course", "next_step"} : the student, their preferences for this interface (general ones merged with the interface's ones), their courses, the state of the course (as returned by get_course_state) and what to do next
+        dict: {"interface", "vault", "user", "preferences", "courses", "course", "next_step"} : the folder of the vault, the student, their preferences for this interface (general ones merged with the interface's ones), their courses, the state of the course (as returned by get_course_state) and what to do next
     """
     if interface not in INTERFACES:
         raise ToolError(f"Unknown interface '{interface}'. Use one of : {', '.join(INTERFACES)}.")
-    result: dict = {"interface": interface, "user": None, "preferences": {}, "courses": [], "course": None}
+    result: dict = {"interface": interface, "vault": str(vault.vault_path()), "user": None, "preferences": {}, "courses": [], "course": None}
     moved = renames.restore()  # first : the tools find the notes by their names
     if moved:
         vault.warn(f"Put back the notes the student renamed or moved in Obsidian, nothing to do : {'; '.join(moved)}.")

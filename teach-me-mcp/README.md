@@ -34,7 +34,7 @@ A note the student renamed or moved in Obsidian is put back by `start_session`, 
 
 Every file is written atomically (a temporary file renamed over it), so a crash never leaves half a note or half a JSON file. A file holding git merge conflict markers, or a JSON file that can't be read, gives an error naming it and how to restore it.
 
-The vault path is read from the `TEACH_ME_VAULT` environment variable (a relative path is relative to the working directory), else from the `vault` key of `~/.config/teach-me/config.json` (`$XDG_CONFIG_HOME/teach-me/config.json`) : the agents whose plugins can't ask the user for a setting (Codex, OpenCode) use the file, which the model writes once with the folder the user gives. The folder is created if it doesn't exist.
+The vault path is read from the `TEACH_ME_VAULT` environment variable (a relative path is relative to the working directory), else from the `vault` key of `~/.config/teach-me/config.json` (`$XDG_CONFIG_HOME/teach-me/config.json`) : the agents whose plugins can't ask the user for a setting (Codex, OpenCode) use the file, which the model writes once with the folder the user gives. The folder is created if it doesn't exist, with an empty `.obsidian/` when it is new or empty, so that Obsidian opens it as a vault. `start_session` returns its absolute path in `vault`.
 
 ## Code layout
 

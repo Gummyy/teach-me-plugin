@@ -24,6 +24,8 @@ from teach_me.errors import ToolError
 from teach_me.vault import markdown
 
 VAULT_ENV = "TEACH_ME_VAULT"
+OBSIDIAN_FOLDER = ".obsidian"
+"""The folder that makes a folder an Obsidian vault : created in a new vault, so that Obsidian opens it as one."""
 TIME_FORMAT = "%Y-%m-%dT%H:%M"
 """Format of the `created_at` / `updated_at` properties (understood by Obsidian)."""
 SESSION_FORMAT = "%Y-%m-%d %H:%M"
@@ -65,6 +67,7 @@ def _configured_vault() -> Optional[str]:
 def vault_path() -> Path:
     """Returns the root of the vault : the TEACH_ME_VAULT environment variable, else the `vault` of `config_file()`.
 
+    The folder is created when it doesn't exist, with an empty `.obsidian/` when it is new or empty.
     A variable left unexpanded by the agent (`${...}`) counts as unset.
     """
     raw = os.environ.get(VAULT_ENV, "").strip()
@@ -73,11 +76,13 @@ def vault_path() -> Path:
     if not raw:
         raise ToolError(
             f"No vault is configured : the {VAULT_ENV} environment variable is not set, and {config_file()} doesn't exist. "
-            "Ask the user for the folder of their vault (created if it doesn't exist), "
+            "Ask the user for the folder of their vault (created if it doesn't exist; when they have none, propose one as "
+            "'Creating the vault' of the skill's setup reference says), "
             f'write {{"vault": "<folder>"}} to {config_file()}, then call the tool again.'
         )
     path = Path(raw).expanduser().resolve()  # a relative path is relative to the working directory
-    path.mkdir(parents=True, exist_ok=True)
+    if not path.is_dir() or next(path.iterdir(), None) is None:
+        (path / OBSIDIAN_FOLDER).mkdir(parents=True, exist_ok=True)  # a new vault : Obsidian recognizes it as one
     return path
 
 

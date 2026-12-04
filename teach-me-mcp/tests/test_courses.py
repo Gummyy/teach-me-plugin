@@ -145,9 +145,10 @@ def test_update_project_keeps_its_history(course):
         update_project("pet-classifier")
 
 
-def test_start_session(course):
+def test_start_session(course, vault):
     create_user("Bob", {"language": "english"})
     several = start_session("terminal")
+    assert several["vault"] == str(vault.resolve())  # for the notices in Obsidian, and the setup
     assert {u["slug"] for u in several["users"]} == {"alice", "bob"} and "who they are" in several["next_step"]
 
     without_course = start_session("app", user="alice")
