@@ -5,6 +5,7 @@ script writes everything a session needs into the vault repository :
 
     .claude/skills/teach-me/        a copy of the skill
     .claude/skills/shared/          a copy of the references shared by the skills of the plugin
+    .claude/GETTING_STARTED.md      the install guide, linked from the setup reference as ../../GETTING_STARTED.md
     .mcp.json                       the MCP server, installed from GitHub with uvx
     .claude/settings.json           a Stop hook ...
     .claude/hooks/sync_vault.sh     ... that commits and pushes the vault in cloud sessions
@@ -25,6 +26,8 @@ from pathlib import Path
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKILL_DIR = PLUGIN_ROOT / "skills" / "teach-me"
 SHARED_DIR = PLUGIN_ROOT / "skills" / "shared"
+GUIDE = PLUGIN_ROOT / "GETTING_STARTED.md"
+"""The install guide, linked from the setup reference : copied two folders above it, so the link still works."""
 """References shared by the skills, linked from them as ../shared/ : copied next to the skill so the links still work."""
 DEFAULT_SOURCE = "git+https://github.com/Gummyy/teach-me-plugin#subdirectory=teach-me-mcp"
 HOOK_COMMAND = 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/sync_vault.sh"'
@@ -71,6 +74,8 @@ def copy_skill(vault: Path) -> None:
         target = skills / source.name
         shutil.copytree(source, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_backup*", "__pycache__"))
         print(f"{source.name} copied to {target}")
+    shutil.copy2(GUIDE, vault / ".claude" / GUIDE.name)
+    print(f"{GUIDE.name} copied to {vault / '.claude'}")
 
 
 def write_mcp_config(vault: Path, source: str) -> None:
@@ -109,12 +114,12 @@ def write_claude_md(vault: Path, force: bool) -> None:
     print(f"{path} written")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("vault", type=Path, help="folder of the vault (the root of its git repository)")
     parser.add_argument("--source", default=DEFAULT_SOURCE, help=f"where uvx installs the server from (default: {DEFAULT_SOURCE})")
     parser.add_argument("--force", action="store_true", help="overwrite an existing CLAUDE.md")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     vault = args.vault.expanduser().resolve()
     if not vault.is_dir():

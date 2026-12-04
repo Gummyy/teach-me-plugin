@@ -8,7 +8,7 @@ The install steps live in two files at the root of the plugin, next to the `skil
 
 - They describe the version installed, which is the one the user runs : stick to them.
 - Updates : when you set things up, and whenever something documented fails, tell the user in one sentence that a newer version of the plugin may exist and how to update it in their agent (the *Update* lines of the README), and encourage them to. Read the latest version online (`https://github.com/Gummyy/teach-me-plugin/blob/main/GETTING_STARTED.md`) only when a documented step fails in a way that looks like a change of the plugin (a command, a file or a setting that doesn't exist).
-- When the plugin's files aren't there (a copy of the skill in a vault, for cloud sessions) : nothing can be installed in a cloud session anyway, point the user to the guide online for their own computer.
+- In a cloud session, the vault carries a copy of `GETTING_STARTED.md` (in `.claude/`, written by `setup_vault.py`) : nothing can be installed there, but the user can read it to set up their own computer.
 
 ## How to guide
 
