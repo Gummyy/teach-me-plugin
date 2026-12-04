@@ -3,6 +3,7 @@
   "name": "teach-me",
   "displayName": "teach-me",
   "version": "0.4.0",
+  "license": "MIT",
   "description": "A teacher that remembers you : classes, quizzes, project deliverables and a report card, kept in your own Obsidian vault. And a teaching partner that prepares courses for your students.",
   "author": {
     "name": "Gummyy",

@@ -88,3 +88,7 @@ Commit and push these files, then start a cloud session on the vault repository.
 
 > [!Note] On your own computer
 > When you open Claude Code **inside** the vault with the plugin installed, the skill and the server are loaded twice (plugin + vault). Decline the vault's `.mcp.json` server when Claude Code asks, or work from another folder.
+
+## License
+
+[MIT](LICENSE) : use it, change it and share it freely.
