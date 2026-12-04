@@ -17,10 +17,13 @@ A plugin for Claude Code, Codex, the Antigravity CLI and OpenCode, with two skil
 | `plugin.json`, `mcp.json`, `.agents/plugins/` | The Codex plugin ([Agent Plugins](https://agent-plugins.org/) format) and its marketplace |
 | `.antigravity-plugin/`, `mcp_config.json`, `hooks.json` | The Antigravity plugin : its manifest, MCP server and `teach-them` hooks (`scripts/antigravity_hook.sh`) |
 | `assets/logo.png`          | The logo, shown by Claude Code, Codex and Antigravity              |
+| `GETTING_STARTED.md`       | The step by step install guide, for users who aren't developers |
 | `scripts/setup_vault.py`   | Makes a vault usable in cloud sessions (see below)                   |
 | `scripts/setup_opencode.py` | Adds the skills and the MCP server to OpenCode's config             |
 
 ## Install
+
+New to terminals, agents or Obsidian ? Follow [GETTING_STARTED.md](GETTING_STARTED.md), the step by step guide for every system and agent. This section is the reference.
 
 Requirements : [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs and runs the MCP server for you, and a folder for your vault (ideally a git repository). The plugin works in Claude Code, Codex, the Antigravity CLI and OpenCode : the skills and the MCP server are the same, only the way to install them changes.
 
