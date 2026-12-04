@@ -25,8 +25,8 @@ from typing import Optional, TextIO
 DATA_ENV = "CLAUDE_PLUGIN_DATA"
 OTHER_DATA_ENV = "PLUGIN_DATA"
 """The plugin's data folder in Codex and Antigravity (Codex also sets CLAUDE_PLUGIN_DATA)."""
-PATH_KEYS = {"file_path", "filePath", "path", "file", "target_file", "targetFile", "TargetFile", "AbsolutePath"}
-"""Keys of a tool's arguments that hold the path of the edited file, across agents."""
+PATH_KEYS = {"file_path", "filePath", "path", "Path", "file", "target_file", "targetFile", "TargetFile", "AbsolutePath"}
+"""Keys of a tool's arguments that hold the path of the edited file, across agents (Antigravity : `Path`)."""
 PATCH_FILE = re.compile(r"^\*\*\* (?:Add|Update) File: (.+?)\s*$|^\*\*\* Move to: (.+?)\s*$", re.MULTILINE)
 """The files an `apply_patch` (Codex) writes."""
 MAX_LINES = 40

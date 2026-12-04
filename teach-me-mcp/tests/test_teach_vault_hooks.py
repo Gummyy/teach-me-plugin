@@ -123,7 +123,9 @@ def antigravity(**fields) -> io.StringIO:
 
 def test_antigravity_record_answers_json(vault, tmp_path):
     out = io.StringIO()
-    call = {"id": "1", "name": "edit_file", "args": {"TargetFile": str(vault / "skills/skill-select.md")}}
+    # the arguments of edit_file in Antigravity 1.5.24
+    args = {"Path": str(vault / "skills/skill-select.md"), "Target": "old", "Replacement": "new"}
+    call = {"id": "call_1", "name": "edit_file", "args": args}
     assert hooks.record(antigravity(toolCall=call), out, agent="antigravity") == 0
     assert json.loads(out.getvalue()) == {}
     assert pending(tmp_path) == [str(vault.resolve())]
