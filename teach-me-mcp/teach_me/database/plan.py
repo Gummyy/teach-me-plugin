@@ -138,10 +138,18 @@ def reserved_slugs(folder: str) -> set[str]:
 
 
 def new_slug(kind: str, title: str, taken: Optional[set[str]] = None) -> str:
-    """A slug for a new step, unique among the steps of every course. Adds it to `taken`."""
+    """A slug for a new step, unique among the steps of every course. Adds it to `taken`.
+
+    A title that starts with the kind ("Quiz 1 : joins") loses it, since the file name already starts
+    with it : `quiz-1-joins.md`, not `quiz-quiz-1-joins.md`.
+    """
     folder = objects.STEP_FOLDERS[kind]
     taken = reserved_slugs(folder) if taken is None else taken
-    slug = vault.unique_slug(vault.slugify(title), lambda candidate: candidate in taken)
+    base = vault.slugify(title)
+    prefix = objects.step_prefix(kind)
+    if base.startswith(prefix) and len(base) > len(prefix):
+        base = base[len(prefix):]
+    slug = vault.unique_slug(base, lambda candidate: candidate in taken)
     taken.add(slug)
     return slug
 

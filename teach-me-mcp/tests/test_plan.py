@@ -42,7 +42,7 @@ def test_create_course_checks_the_plan(course):
     created = create_course("alice", "Subject", "", ["convolution", "cnn-architecture"], plan=[*classes, PLAN[1]], name="Other")
     assert created["warnings"] == [
         "No exam of the plan evaluates the skills cnn-architecture : add exams for them, or add them to the skills of planned exams.",
-        "4 classes in a row without a quiz or a deliverable (class-0 → class-3) : plan one of them at least every 3 classes.",
+        "4 classes in a row without a quiz or a deliverable (0 → 3) : plan one of them at least every 3 classes.",
     ]
     assert created["plan"][4]["slug"] == "convolution-quiz-2"  # the slugs planned by the other courses are taken
 
@@ -154,3 +154,15 @@ def test_the_views_of_a_course_are_written_again_when_broken(course, vault):
     start_session("app", user="alice", course=course)
     body = objects.get_course(course).body
     assert "![[course.base#Plan]]" in body and "> My own plan" in blocks.notes(body)
+
+
+@pytest.mark.parametrize(("kind", "title", "slug"), [
+    ("quiz", "Quiz 1: Keys, INNER JOIN and LEFT JOIN", "1-keys-inner-join-and-left-join"),
+    ("quiz", "Quiz actions", "actions"),
+    ("deliverable", "Deliverable : the library report", "the-library-report"),
+    ("class", "Class — first queries", "first-queries"),
+    ("quiz", "Quiz", "quiz"),  # nothing left once the kind is taken off
+    ("quiz", "Quizzes and exams", "quizzes-and-exams"),  # a word that only starts like the kind
+])
+def test_a_title_starting_with_its_kind_does_not_repeat_it(kind, title, slug):
+    assert plans.new_slug(kind, title, set()) == slug
