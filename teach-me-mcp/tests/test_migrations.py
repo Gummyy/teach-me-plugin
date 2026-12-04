@@ -42,7 +42,7 @@ def test_an_old_vault_must_be_migrated(vault, one_migration):
 
 def test_a_newer_vault_is_refused(vault):
     (vault / ".teach-me").mkdir()
-    (vault / ".teach-me" / "version").write_text("7\n")
+    (vault / ".teach-me" / "version").write_text(f"{migrations.current_version() + 1}\n")
     with pytest.raises(ToolError, match="newer version"):
         migrations.check_current()
 

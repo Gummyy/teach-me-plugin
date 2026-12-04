@@ -607,7 +607,7 @@ def iter_exams(course: str) -> Iterator[Document]:
 
 INTERFACES = ("terminal", "app")
 """The interfaces a user has preferences for."""
-USER_PROPERTIES = ("id", "type", "name", "aliases", "created_at", "updated_at", "known_skills")
+USER_PROPERTIES = ("id", "type", "name", "aliases", "created_at", "updated_at", "cssclasses", "known_skills")
 """The properties of a user note that aren't preferences."""
 SKILL_SEPARATOR = " : "
 """Between the name and the description of a known skill : `known_skills` is a list of texts, e.g. "python : numpy and pandas"."""

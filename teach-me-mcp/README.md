@@ -18,7 +18,7 @@ vault/
         exams/deliverable-<exam>.md    # a deliverable : the milestones of a project, the student's work, the check-ins
 ```
 
-Every note has an `id` property, its file name when the tools created it (`skill-convolution`), and a `type` property (`user`, `project`, `skill`, `course`, `class`, `quiz`, `deliverable`, `resource` or `home`), and the notes of a course a `course` property linking to it, so that Obsidian Bases can select them.
+Every note has an `id` property, its file name when the tools created it (`skill-convolution`), and a `type` property (`user`, `project`, `skill`, `course`, `class`, `quiz`, `deliverable`, `resource` or `home`), and the notes of a course a `course` property linking to it, so that Obsidian Bases can select them. Every note of the tools also has `cssclasses: [teach-me, teach-me-<type>]`, which the teach-me CSS snippet styles : `vault.write` puts them back when the student removed them, and the snippet hides `id` and `cssclasses` in the properties panel.
 
 Properties are flat (text, numbers, dates, lists of links) : Obsidian's property panel shows a nested value as raw JSON, and Bases can't read it. What only the tools need (the questions of an exam, its solutions, the grades of its questions and skills) is in `.teach-me/exams/`, `.teach-me/solutions/` and `.teach-me/grades/`.
 
@@ -34,14 +34,14 @@ A note the student renamed or moved in Obsidian is put back by `start_session`, 
 
 Every file is written atomically (a temporary file renamed over it), so a crash never leaves half a note or half a JSON file. A file holding git merge conflict markers, or a JSON file that can't be read, gives an error naming it and how to restore it.
 
-The vault path is read from the `TEACH_ME_VAULT` environment variable (a relative path is relative to the working directory), else from the `vault` key of `~/.config/teach-me/config.json` (`$XDG_CONFIG_HOME/teach-me/config.json`) : the agents whose plugins can't ask the user for a setting (Codex, OpenCode) use the file, which the model writes once with the folder the user gives. The folder is created if it doesn't exist, with an empty `.obsidian/` when it is new or empty, so that Obsidian opens it as a vault. `start_session` returns its absolute path in `vault`.
+The vault path is read from the `TEACH_ME_VAULT` environment variable (a relative path is relative to the working directory), else from the `vault` key of `~/.config/teach-me/config.json` (`$XDG_CONFIG_HOME/teach-me/config.json`) : the agents whose plugins can't ask the user for a setting (Codex, OpenCode) use the file, which the model writes once with the folder the user gives. The folder is created if it doesn't exist. A new or empty folder gets the Obsidian settings of a student (`teach_me/obsidian/`) : core plugins, hotkeys, `Home.md` as bookmark and home page, the colours of the graph, the settings of the Git and Homepage community plugins, and the teach-me look (the `teach-me` snippet and a colour scheme, `bear`, `forest`, `ocean` or `plum`, each in light and dark). An existing vault gets them only when the student agrees : `start_session` returns `obsidian` (`set_up`, `scheme`, `declined`) and asks the model to offer them once, then `setup_obsidian` writes them, keeping the student's own settings, or changes the colours. `start_session` returns the absolute path of the vault in `vault`.
 
 ## Code layout
 
 | Path                           | Content                                                                |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | `teach_me/server.py`           | The FastMCP server : registers the tools. `main()` is the `teach-me-mcp` command |
-| `teach_me/tools/`              | The 32 tools, as plain functions (docstrings are what the model reads), run one at a time under the lock of the vault |
+| `teach_me/tools/`              | The 33 tools, as plain functions (docstrings are what the model reads), run one at a time under the lock of the vault |
 | `teach_me/database/vault.py`   | Markdown files, frontmatter, slugs, checked links, time                |
 | `teach_me/database/objects.py` | Where each object lives in the vault, course content, session log, skill grades |
 | `teach_me/database/blocks.py`  | The parts of a note the tools generate, and the student's "My notes" section where their edits of a generated part move |
@@ -52,6 +52,7 @@ The vault path is read from the `TEACH_ME_VAULT` environment variable (a relativ
 | `teach_me/database/deliverable.py` | Deliverables : milestones, the student's work, check-ins, statuses |
 | `teach_me/database/migrations.py` | The version of the vault and the migrations to the current format. `main()` is the `teach-me-migrate` command |
 | `teach_me/database/migration_<n>.py` | What migration `n` changes in the notes of a vault at version `n - 1` |
+| `teach_me/obsidian/`           | The Obsidian settings of a vault (student and teacher profiles), the teach-me snippet and the colour schemes, shared by the tools and `teach-vault` |
 | `teach_me/rules.py`            | The rules of a good plan, shared by the tools and `teach-vault check` |
 | `teach_me/vault/`              | The `teach-vault` command of the `teach-them` skill, and the frontmatter and wikilink parsing shared with the tools |
 | `tests/`                       | pytest suite, each test runs in a temporary vault                      |
@@ -98,8 +99,12 @@ The vault scripts of the `teach-them` skill, whose vault the model writes itself
 ```bash
 uv run teach-vault plan <vault> [--check]               # rebuild the plan, extra activities and skills coverage tables of the course notes
 uv run teach-vault check <vault>                        # links, skills evaluated, daily recalls, exam sections, teacher links ; warns about the rhythm of the plan
-uv run teach-vault export <vault> <destination> [--force]  # the student vault, then its link checks
+uv run teach-vault export <vault> <destination> [--force]  # the student vault, with the student's Obsidian settings, then its link checks
+uv run teach-vault init <vault> [--profile teacher|student] [--scheme <scheme>]  # the Obsidian settings and the look, keeping the user's settings
+uv run teach-vault scheme <vault> <scheme>              # the colours : bear, forest, ocean or plum
 ```
+
+`plan` also adds the `cssclasses` of the notes that have none, and `check` warns about the notes whose `cssclasses` lack them.
 
 The plugin's hooks run `plan` and `check` at the end of each turn that edited a `teach-them` vault (see [hooks/hooks.json](../hooks/hooks.json)).
 

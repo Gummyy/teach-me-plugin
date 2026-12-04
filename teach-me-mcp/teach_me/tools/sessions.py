@@ -7,8 +7,15 @@ from teach_me.database import plan as plans
 from teach_me.database.vault import Document
 from teach_me.errors import ToolError
 from teach_me.tools.courses import get_course_state, list_courses
+from teach_me.tools.look import obsidian_state
 from teach_me.tools.schemas import ClassStatus
 from teach_me.tools.users import Interface, INTERFACES, get_user, list_users
+
+
+OFFER_OBSIDIAN = (
+    "This vault doesn't have the Obsidian settings of teach-me (its colours, Home as home page, hotkeys) : once, between two steps, "
+    "offer them to the student in one or two sentences (their own settings are kept), then call setup_obsidian, or setup_obsidian(decline=True) if they don't want them."
+)
 
 
 def start_session(interface: Interface, user: Optional[str] = None, course: Optional[str] = None) -> dict:
@@ -22,11 +29,19 @@ def start_session(interface: Interface, user: Optional[str] = None, course: Opti
         course (Optional[str]): The slug of the course to continue. Defaults to None.
 
     Returns:
-        dict: {"interface", "vault", "user", "preferences", "courses", "course", "next_step"} : the folder of the vault, the student, their preferences for this interface (general ones merged with the interface's ones), their courses, the state of the course (as returned by get_course_state) and what to do next
+        dict: {"interface", "vault", "obsidian", "user", "preferences", "courses", "course", "next_step"} : the folder of the vault, whether it has the Obsidian settings of teach-me (see setup_obsidian), the student, their preferences for this interface (general ones merged with the interface's ones), their courses, the state of the course (as returned by get_course_state) and what to do next
     """
+    result = _start_session(interface, user, course)
+    state = result["obsidian"]
+    if not state["set_up"] and not state["declined"] and result.get("user"):
+        result["next_step"] = f"{result['next_step']} {OFFER_OBSIDIAN}"
+    return result
+
+
+def _start_session(interface: Interface, user: Optional[str], course: Optional[str]) -> dict:
     if interface not in INTERFACES:
         raise ToolError(f"Unknown interface '{interface}'. Use one of : {', '.join(INTERFACES)}.")
-    result: dict = {"interface": interface, "vault": str(vault.vault_path()), "user": None, "preferences": {}, "courses": [], "course": None}
+    result: dict = {"interface": interface, "vault": str(vault.vault_path()), "obsidian": obsidian_state(), "user": None, "preferences": {}, "courses": [], "course": None}
     moved = renames.restore()  # first : the tools find the notes by their names
     if moved:
         vault.warn(f"Put back the notes the student renamed or moved in Obsidian, nothing to do : {'; '.join(moved)}.")

@@ -20,12 +20,11 @@ from typing import Any, Callable, Iterable, Iterator, Optional
 
 import yaml
 
+from teach_me import obsidian
 from teach_me.errors import ToolError
 from teach_me.vault import markdown
 
 VAULT_ENV = "TEACH_ME_VAULT"
-OBSIDIAN_FOLDER = ".obsidian"
-"""The folder that makes a folder an Obsidian vault : created in a new vault, so that Obsidian opens it as one."""
 TIME_FORMAT = "%Y-%m-%dT%H:%M"
 """Format of the `created_at` / `updated_at` properties (understood by Obsidian)."""
 SESSION_FORMAT = "%Y-%m-%d %H:%M"
@@ -67,7 +66,8 @@ def _configured_vault() -> Optional[str]:
 def vault_path() -> Path:
     """Returns the root of the vault : the TEACH_ME_VAULT environment variable, else the `vault` of `config_file()`.
 
-    The folder is created when it doesn't exist, with an empty `.obsidian/` when it is new or empty.
+    The folder is created when it doesn't exist. A new or empty folder gets the Obsidian settings of a student
+    (`teach_me.obsidian`) : Obsidian opens it as a vault, with the look of teach-me.
     A variable left unexpanded by the agent (`${...}`) counts as unset.
     """
     raw = os.environ.get(VAULT_ENV, "").strip()
@@ -82,7 +82,8 @@ def vault_path() -> Path:
         )
     path = Path(raw).expanduser().resolve()  # a relative path is relative to the working directory
     if not path.is_dir() or next(path.iterdir(), None) is None:
-        (path / OBSIDIAN_FOLDER).mkdir(parents=True, exist_ok=True)  # a new vault : Obsidian recognizes it as one
+        path.mkdir(parents=True, exist_ok=True)
+        obsidian.apply(path, "student")  # a new vault : Obsidian opens it as one, with the look of teach-me
     return path
 
 
@@ -308,6 +309,18 @@ def write_json(path: Path, data: Any) -> None:
     write_text(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
+def _add_css_classes(metadata: dict) -> None:
+    """The `cssclasses` of a note of the tools, which the teach-me snippet styles : put back when the student removed them."""
+    kind = metadata.get("type")
+    if not isinstance(kind, str) or kind not in obsidian.TYPES:
+        return
+    current = metadata.get("cssclasses")
+    classes = current if isinstance(current, list) else str(current).replace(",", " ").split() if current else []
+    missing = [name for name in obsidian.css_classes(kind) if name not in classes]
+    if missing:
+        metadata["cssclasses"] = [*classes, *missing]
+
+
 def write(document: Document) -> None:
     """Writes a document atomically, so that a crash never leaves a half written file. A new note gets an `id` property,
     its file name : the tools find it again under that name if the student renames it.
@@ -319,6 +332,7 @@ def write(document: Document) -> None:
         raise ConflictError(document.path)
     if document.mtime_ns is None and not document.path.is_file() and "id" not in document.metadata:
         document.metadata = {"id": document.path.stem, **document.metadata}  # a new note : its stable id, see `renames.py`
+    _add_css_classes(document.metadata)
     frontmatter = yaml.safe_dump(
         document.metadata, sort_keys=False, allow_unicode=True, width=10_000
     ).strip()
