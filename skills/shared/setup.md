@@ -37,24 +37,49 @@ When the user has no vault, nor a folder where they want it :
 
 1. Propose a folder in their documents, and let them choose another : `~/Documents/teach-me` (or `teach-them` for a teacher's courses); on WSL, `/mnt/c/Users/<name>/Documents/teach-me`.
 2. Give it to the plugin, the way their agent expects it (see the README) : the setting asked by Claude Code when the plugin is enabled (`/config` later), `{"vault": "<folder>"}` in `~/.config/teach-me/config.json` for Codex and OpenCode (write it yourself), `TEACH_ME_VAULT` in `/plugin` for Antigravity. For a `teach-them` vault, just remember the folder.
-3. The `teach-me` server creates the folder, and its `.obsidian/` folder that makes it a vault, at the first tool call. For a `teach-them` vault, create both yourself.
-4. Ask the user to open it in Obsidian : **Open folder as vault** (in the vault switcher, at the bottom left of Obsidian, or on its start screen), then the folder. Don't register it in Obsidian's own settings yourself : where they are depends on how Obsidian was installed.
+3. The `teach-me` server creates the folder at the first tool call, with the Obsidian settings of teach-me (see [the look of the vault](#the-look-of-the-vault)). For a `teach-them` vault, run `teach-vault init <folder>` (see [the vault scripts](../teach-them/references/vault_layout.md#the-vault-scripts)) before writing the first note.
+4. Ask the user to open it in Obsidian : **Open folder as vault** (in the vault switcher, at the bottom left of Obsidian, or on its start screen), then the folder. Don't register it in Obsidian's own settings yourself : where they are depends on how Obsidian was installed. The command line can't open a vault Obsidian doesn't know yet.
+
+## The look of the vault
+
+The plugin gives its vaults Obsidian settings of their own : Bases and the other core plugins they need, `Home.md` (or `teacher.md`) as bookmark and home page, a few free hotkeys (Ctrl/Cmd+Shift+H : Home, +G : the local graph, +I : the properties, +S : start the slides, for a teacher), the colours of the graph by kind of note, a mobile toolbar, and the teach-me look : a label, a colour and a band under the title of each kind of note, the bear on Home. The look comes from CSS snippets only, no theme : it works with any theme the user picks.
+
+- A **new vault** gets them at once. A vault the user **already has** gets them only when they agree : `teach-me` asks once, when `start_session` says so (`setup_obsidian`); for `teach-them`, ask before running `teach-vault init` on it. The user's own settings are always kept : only what is missing is added.
+- **4 colour schemes**, each with a light and a dark version, every colour readable as text : `bear` (the default : the caramel and cream of the teach-me bear, on a warm paper, soft on the eyes for long reading), `forest`, `ocean` and `plum`. To change them : `setup_obsidian(scheme=...)` in `teach-me`, `teach-vault scheme <vault> <scheme>` in `teach-them`; or, in Obsidian, Settings → Appearance → CSS snippets, with one `teach-me-scheme-…` enabled at a time (the graph keeps the colours of the scheme set by the agent).
+- Obsidian reads its settings when it opens the vault : after a change, run `obsidian vault="<name>" reload` when the command line answers, otherwise ask the user to close and open the vault.
+
+## Community plugins
+
+Three community plugins make the vault better. Install them with the Obsidian command line whenever it answers, by hand otherwise (Settings → Community plugins → Browse, then *Install* and *Enable*) :
+
+| Plugin | id | When | What it brings |
+| --- | --- | --- | --- |
+| **Git** | `obsidian-git` | by default, when `git` is installed and configured on the computer (`git config user.name` answers), even without a remote | commits the vault 5 minutes after the last change, pulls when Obsidian starts and every 3 minutes, and pushes when there is a remote : the history of every change, and the sync with the cloud sessions and the other devices |
+| **Homepage** | `homepage` | always proposed | opens Home (or the teacher's note) when the vault opens, on the computer and on the phone |
+| **Spaced Repetition** | `obsidian-spaced-repetition` | proposed to a student once, as an option | reviews flashcards the student writes in the `✏️ My notes` of a class : a line `#flashcards/<course>`, then one card per line, `question::answer`. Never write cards in the notes yourself |
+
+With the command line :
+
+1. Community plugins run code that isn't Obsidian's : Obsidian keeps them off (*restricted mode*) until the user turns them on. Say so in one sentence and ask before going on, every time.
+2. `obsidian vault="<name>" plugins:restrict off` (Obsidian reloads the vault), then `obsidian vault="<name>" plugin:install id=<id> enable` for each plugin.
+3. Installing a plugin sets aside any settings written before it : write them now, with `setup_obsidian()` (`teach-me`) or `teach-vault init <vault>` (`teach-them`), then `obsidian vault="<name>" plugin:reload id=<id>` for `obsidian-git` and `homepage`.
+4. Check with `obsidian vault="<name>" plugins:enabled filter=community`.
 
 ## Git and a remote
 
 A vault in git keeps the history of every change, and a remote copy of it lets the user work from several devices, from cloud sessions and from their phone.
 
-1. When the vault isn't a git repository and `git` is installed, offer to make it one : `git init`, a `.gitignore` holding `.obsidian/workspace*.json`, `.trash/` and `_drafts/`, and a first commit.
+1. When the vault isn't a git repository and `git` is installed, make it one (say so in one sentence) : `git init`, then a first commit. The `.gitignore` is already there, written with the Obsidian settings (the open tabs of each device, the trash, the drafts of cloud sessions and the lock of the server stay out). Then install the **Git** plugin (above).
 2. Ask whether they have a GitHub or a GitLab account :
    - **GitHub** : use it. With `gh` : `gh auth login`, then `gh repo create <name> --private --source <vault> --push`; otherwise, create an empty **private** repository on github.com and follow the commands it shows. Cloud sessions of Claude Code clone from GitHub only : then follow the README, *Cloud sessions and your phone*.
    - **No GitHub but GitLab** : use it, the same way (`glab auth login`, then `glab repo create <name> --private`, or the website). Cloud sessions won't reach it.
    - **Neither** : tell them, in one or two sentences, that the vault then lives on this computer only : no other device, no cloud session, until they add a remote, which they can do any time by asking you. Don't push them to create an account now.
 3. Always **private** : the vault holds their progress and their notes.
-4. To sync from Obsidian itself, suggest the **Git** community plugin (Settings → Community plugins → Browse → "Git"), which commits and pushes on a schedule. It is optional.
+4. **On the phone**, suggest the same Git plugin, in Obsidian for Android or iOS. Its own documentation calls its mobile version unstable : only when the user reports trouble with it, present the free alternatives (a community plugin syncing through the GitHub API, such as *Hybrid Git Sync*, or a file sync app they already use). Never propose a paid service.
 
 ## Optional tools
 
 Say what each one brings, offer it once, and never block on it.
 
 - **obsidian-skills** (`kepano/obsidian-skills`) : teaches the agent Obsidian's markdown, bases and canvases, so the notes look better. Install it as its README says for the user's agent.
-- **The Obsidian command line** (Obsidian 1.12 and later : Settings → General → *Command line interface*, then follow the steps it shows) : lets `teach-me` show a notice in Obsidian when a new class, quiz, deliverable or resource is ready, and tell the student when their vault isn't open in Obsidian. Check it with `obsidian version`.
+- **The Obsidian command line** (Obsidian 1.12 and later : Settings → General → *Command line interface*, then follow the steps it shows) : installs the community plugins above for the user, lets `teach-me` show a notice in Obsidian when a new class, quiz, deliverable or resource is ready, and tell the student when their vault isn't open in Obsidian. Check it with `obsidian version` : when Obsidian is closed, it fails with *The CLI is unable to find Obsidian*, and it can't start Obsidian itself. Offer to turn it on whenever it is missing on the user's computer.
