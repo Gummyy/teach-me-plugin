@@ -10,6 +10,9 @@ skills:
   - "[[skill-select]]"
 description: "SELECT, FROM and WHERE."
 audience: student
+cssclasses:
+  - teach-me
+  - teach-me-class
 ---
 
 # SELECT in a nutshell

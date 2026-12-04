@@ -10,6 +10,9 @@ skills:
   - "[[skill-joins]]"
 description: "Inner and outer joins."
 audience: student
+cssclasses:
+  - teach-me
+  - teach-me-class
 ---
 
 # Joins

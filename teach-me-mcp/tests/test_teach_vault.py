@@ -106,7 +106,7 @@ def test_check_passes_on_the_fixture_and_lists_the_postponed_corrections(vault, 
 
 def autonomy(vault: Path, slug: str, day: int, half_day: str = "afternoon", order: int = 1) -> None:
     (vault / f"courses/sql/autonomy/autonomy-{slug}.md").write_text(
-        f'---\ntype: autonomy\ncourse: "[[course-sql]]"\nday: {day}\nhalf_day: {half_day}\norder: {order}\nstatus: chosen\naudience: student\n---\n\n# {slug}\n',
+        f'---\ntype: autonomy\ncourse: "[[course-sql]]"\nday: {day}\nhalf_day: {half_day}\norder: {order}\nstatus: chosen\naudience: student\ncssclasses:\n  - teach-me\n  - teach-me-autonomy\n---\n\n# {slug}\n',
         encoding="utf-8",
     )
 
@@ -249,3 +249,53 @@ def test_find_vault(vault, tmp_path):
     (tmp_path / "other/courses/x").mkdir(parents=True)
     (tmp_path / "other/courses/x/notes.md").write_text("---\ntype: class\n---\n", encoding="utf-8")
     assert find_vault(tmp_path / "other/courses/x/notes.md") is None
+
+
+# --------------------------------------------------------------------------- #
+# cssclasses, init, scheme
+# --------------------------------------------------------------------------- #
+
+
+def test_plan_adds_the_cssclasses_and_check_warns_when_they_are_missing(vault, capsys):
+    edit(vault, "skills/skill-joins.md", "cssclasses:\n  - teach-me\n  - teach-me-skill\n", "")
+    code, out = check(vault, capsys)
+    assert code == 0 and "warning: skills/skill-joins.md: its `cssclasses` lack teach-me, teach-me-skill" in out
+    assert main(["plan", str(vault)]) == 0
+    assert "cssclasses added to 1 note(s) : skills/skill-joins.md" in capsys.readouterr().out
+    assert markdown.parse_frontmatter((vault / "skills/skill-joins.md").read_text(encoding="utf-8"))[0]["cssclasses"] == ["teach-me", "teach-me-skill"]
+    code, out = check(vault, capsys)
+    assert "cssclasses" not in out
+
+
+def test_plan_keeps_the_cssclasses_of_the_teacher(vault, capsys):
+    edit(vault, "skills/skill-joins.md", "  - teach-me-skill\n", "  - wide\n")
+    assert main(["plan", str(vault)]) == 0
+    assert "skill-joins" not in capsys.readouterr().out
+    code, out = check(vault, capsys)
+    assert "skills/skill-joins.md: its `cssclasses` lack teach-me-skill" in out
+
+
+def test_init_writes_the_teacher_settings_and_scheme_changes_the_colours(vault, capsys):
+    import json
+
+    assert main(["init", str(vault)]) == 0
+    settings = vault / ".obsidian"
+    assert json.loads((settings / "core-plugins.json").read_text())["slides"] is True
+    assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-bear"]
+    assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "teacher.md"
+    assert main(["scheme", str(vault), "ocean"]) == 0
+    assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-ocean"]
+
+
+def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(vault, tmp_path, capsys):
+    import json
+
+    assert main(["init", str(vault), "--scheme", "plum"]) == 0
+    (vault / ".obsidian" / "workspace.json").write_text("{}")
+    assert main(["export", str(vault), str(tmp_path / "students")]) == 0
+    settings = tmp_path / "students" / ".obsidian"
+    assert not (settings / "workspace.json").exists()
+    assert json.loads((settings / "core-plugins.json").read_text())["slides"] is False  # the student profile, not the teacher's
+    assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-plum"]
+    homepage = json.loads((settings / "plugins" / "homepage" / "data.json").read_text())
+    assert homepage["homepages"]["Main Homepage"]["value"] == "courses/sql/course-sql"

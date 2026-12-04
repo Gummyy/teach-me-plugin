@@ -10,6 +10,9 @@ skills:
   - "[[skill-joins]]"
 description: "Pairs write joins against the clock."
 audience: student
+cssclasses:
+  - teach-me
+  - teach-me-activity
 ---
 
 # Joins kata

@@ -5,6 +5,9 @@
     teach-vault export <vault> <destination> [--force]
                                              the student vault, then the link checks on it
     teach-vault hook record|stop [--format]  the plugin's hooks, reading the hook event on stdin
+    teach-vault init <vault> [--profile] [--scheme]
+                                             the Obsidian settings and the look of a vault (keeps the user's settings)
+    teach-vault scheme <vault> <scheme>      the colours of a vault
 """
 
 from __future__ import annotations
@@ -34,6 +37,11 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
     if check_only:
         return 1 if any(r.changed for r in results) else 0
     plan.write(results)
+    from teach_me.vault.style import add_css_classes
+
+    styled = add_css_classes(Vault(vault_path))
+    if styled:
+        print(f"cssclasses added to {len(styled)} note(s) : {', '.join(styled)}")
     return 0
 
 
@@ -47,7 +55,9 @@ def run_check(vault_path: Path) -> int:
         print(error)
     for exam in postponed(vault):
         print(f"{exam}: expected outcome or correction postponed (> [!todo])")
-    warnings = plan_warnings(vault)
+    from teach_me.vault.style import css_class_warnings
+
+    warnings = plan_warnings(vault) + css_class_warnings(vault)
     for warning in warnings:
         print(f"warning: {warning}")
     print(f"{len(vault.notes)} notes checked, {len(errors)} failure(s), {len(warnings)} warning(s).")
@@ -73,7 +83,35 @@ def run_export(vault_path: Path, destination: Path, force: bool) -> int:
     return 1 if errors else 0
 
 
+def run_init(vault_path: Path, profile: str, scheme: str | None) -> int:
+    from teach_me import obsidian
+
+    vault_path.mkdir(parents=True, exist_ok=True)
+    try:
+        changes = obsidian.apply(vault_path, profile, scheme)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
+    for change in changes:
+        print(f"written : {change}")
+    print(f"{vault_path} : the {profile} settings and the '{obsidian.current_scheme(vault_path)}' colours. "
+          "Reload the vault in Obsidian (`obsidian reload`, or close and open it) to see them.")
+    return 0
+
+
+def run_scheme(vault_path: Path, scheme: str) -> int:
+    from teach_me import obsidian
+
+    changes = obsidian.set_scheme(vault_path, scheme)
+    for change in changes:
+        print(f"written : {change}")
+    print(f"{vault_path} : the '{scheme}' colours.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    from teach_me import obsidian
+
     parser = argparse.ArgumentParser(prog="teach-vault", description="The vault scripts of the teach-them skill.")
     commands = parser.add_subparsers(dest="command", required=True)
     plan_parser = commands.add_parser("plan", help="rebuild the plan, extra activities and skills coverage tables of every course note")
@@ -88,7 +126,19 @@ def main(argv: list[str] | None = None) -> int:
     hook_parser = commands.add_parser("hook", help="the plugin's hooks (PostToolUse, Stop), reading the hook event on stdin")
     hook_parser.add_argument("event", choices=("record", "stop"))
     hook_parser.add_argument("--format", choices=("claude", "antigravity"), default="claude", help="the agent's hook protocol (claude also serves Codex)")
+    init_parser = commands.add_parser("init", help="the Obsidian settings and the look of a vault : core plugins, hotkeys, bookmarks, snippets (keeps the user's settings)")
+    init_parser.add_argument("vault", type=Path)
+    init_parser.add_argument("--profile", choices=obsidian.PROFILES, default="teacher", help="teacher (default) for a teach-them vault, student for a teach-me vault")
+    init_parser.add_argument("--scheme", choices=list(obsidian.SCHEMES), help="the colours (default : keep the vault's, or bear)")
+    scheme_parser = commands.add_parser("scheme", help="change the colours of a vault")
+    scheme_parser.add_argument("vault", type=Path)
+    scheme_parser.add_argument("scheme", choices=list(obsidian.SCHEMES))
     args = parser.parse_args(argv)
+
+    if args.command == "init":
+        return run_init(args.vault, args.profile, args.scheme)
+    if args.command == "scheme":
+        return run_scheme(args.vault, args.scheme)
 
     if args.command == "plan":
         return run_plan(args.vault, args.check)

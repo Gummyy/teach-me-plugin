@@ -1,0 +1,470 @@
+"""The Obsidian settings of a vault : what makes a teach-me or a teach-them vault a comfortable place to study.
+
+Obsidian keeps the settings of a vault in its `.obsidian/` folder, as JSON files it reads when it opens the vault.
+This module writes them, for two profiles :
+
+- `student` : a `teach-me` vault, and the student version of a `teach-them` course (`teach-vault export`) ;
+- `teacher` : a `teach-them` vault, with the core plugins to present a class and write templates.
+
+It never overwrites a setting of the user : it only adds the keys, bookmarks, hotkeys and snippets that are missing.
+Its own files (the CSS snippets, the colour groups of the graph) are its own, and written again when they changed.
+
+The look comes from two CSS snippets : `teach-me.css` (the layout, the same for every vault) and one
+`teach-me-scheme-<name>.css` (the colours, in a light and a dark version). Every note written by the plugin has
+`cssclasses: [teach-me, teach-me-<type>]`, which the snippet styles.
+"""
+
+from __future__ import annotations
+
+import base64
+import colorsys
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+FOLDER = ".obsidian"
+SNIPPET = "teach-me"
+SCHEME_PREFIX = "teach-me-scheme-"
+PROFILES = ("student", "teacher")
+HERE = Path(__file__).resolve().parent
+
+SLOTS = ("lesson", "practice", "exam", "work", "skill", "resource")
+"""The colours of a scheme, one per family of notes."""
+TYPES = {
+    "class": "lesson",
+    "activity": "practice",
+    "autonomy": "practice",
+    "quiz": "exam",
+    "presentation": "exam",
+    "deliverable": "work",
+    "project": "work",
+    "skill": "skill",
+    "resource": "resource",
+    "helper": "resource",
+    "course": None,
+    "home": None,
+    "user": None,
+    "teacher": None,
+    "instructions": None,
+}
+"""The types of the notes of both skills, and the colour of each (None : the accent colour)."""
+
+
+@dataclass(frozen=True)
+class Mode:
+    """The colours of a scheme in the light or the dark theme of Obsidian."""
+
+    accent: str
+    background: str
+    background_secondary: str
+    colors: dict[str, str]
+    """One colour per slot of SLOTS."""
+
+
+@dataclass(frozen=True)
+class Scheme:
+    name: str
+    description: str
+    light: Mode
+    dark: Mode
+
+
+SCHEMES: dict[str, Scheme] = {
+    scheme.name: scheme
+    for scheme in (
+        Scheme(
+            "bear",
+            "the caramel and cream of the teach-me bear, on a warm paper : soft on the eyes for long reading",
+            Mode("#a3552b", "#fdfaf6", "#f5ede4", {"lesson": "#a3552b", "practice": "#80611a", "exam": "#a63b38", "work": "#556442", "skill": "#6b4f8a", "resource": "#356570"}),
+            Mode("#d9935f", "#1f1917", "#181311", {"lesson": "#e0a070", "practice": "#d9b65c", "exam": "#ec8a85", "work": "#a8b88a", "skill": "#b9a0d6", "resource": "#8bbdc8"}),
+        ),
+        Scheme(
+            "forest",
+            "greens and earth tones, calm and natural",
+            Mode("#2f6b4f", "#f8fbf7", "#edf3eb", {"lesson": "#2f6b4f", "practice": "#6e6c14", "exam": "#a14e2a", "work": "#45607a", "skill": "#7a4e7e", "resource": "#286a6e"}),
+            Mode("#7cc29d", "#161c19", "#111613", {"lesson": "#7cc29d", "practice": "#cfcf6a", "exam": "#e39a74", "work": "#9bb6cc", "skill": "#c79ccb", "resource": "#7cc6c9"}),
+        ),
+        Scheme(
+            "ocean",
+            "blues and teals, the classic colours of a notebook",
+            Mode("#2b5c9e", "#f7f9fc", "#ecf1f8", {"lesson": "#2b5c9e", "practice": "#1f6f6f", "exam": "#ad4135", "work": "#80530f", "skill": "#6a4c9c", "resource": "#3b6638"}),
+            Mode("#7fb0ec", "#141922", "#10141b", {"lesson": "#7fb0ec", "practice": "#6fcaca", "exam": "#ec8c80", "work": "#e0b36a", "skill": "#b59ce6", "resource": "#93c98f"}),
+        ),
+        Scheme(
+            "plum",
+            "plum and berry, vivid without being loud",
+            Mode("#7b3f86", "#fbf8fc", "#f3ecf5", {"lesson": "#7b3f86", "practice": "#8f5219", "exam": "#a83556", "work": "#2b6662", "skill": "#3f5aa0", "resource": "#56662a"}),
+            Mode("#cf9ad8", "#1c1620", "#16111a", {"lesson": "#cf9ad8", "practice": "#e3a56a", "exam": "#ee8aa6", "work": "#7ecdc6", "skill": "#9db1ee", "resource": "#b9cb80"}),
+        ),
+    )
+}
+DEFAULT_SCHEME = "bear"
+
+
+# --------------------------------------------------------------------------- #
+# Colours
+# --------------------------------------------------------------------------- #
+
+
+def rgb(color: str) -> tuple[int, int, int]:
+    value = color.lstrip("#")
+    return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
+
+
+def contrast(foreground: str, background: str) -> float:
+    """The WCAG contrast ratio of two colours, from 1 to 21 : 4.5 is enough for text."""
+
+    def luminance(color: str) -> float:
+        channels = [value / 255 for value in rgb(color)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def _mode_css(selector: str, mode: Mode) -> str:
+    red, green, blue = (value / 255 for value in rgb(mode.accent))
+    hue, lightness, saturation = colorsys.rgb_to_hls(red, green, blue)
+    lines = [
+        f"--accent-h: {round(hue * 360)};",
+        f"--accent-s: {round(saturation * 100)}%;",
+        f"--accent-l: {round(lightness * 100)}%;",
+        f"--background-primary: {mode.background};",
+        f"--background-secondary: {mode.background_secondary};",
+    ]
+    for slot in SLOTS:
+        lines.append(f"--tm-{slot}: {mode.colors[slot]};")
+        lines.append(f"--tm-{slot}-rgb: {', '.join(str(value) for value in rgb(mode.colors[slot]))};")
+    return f"{selector} {{\n" + "".join(f"  {line}\n" for line in lines) + "}\n"
+
+
+def scheme_css(scheme: Scheme) -> str:
+    return (
+        f"/* teach-me scheme '{scheme.name}' : {scheme.description}.\n"
+        "   Enable one scheme at a time, in Settings → Appearance → CSS snippets, or ask the agent to change it.\n"
+        "   Written by the teach-me plugin : your changes are lost when it writes it again. */\n\n"
+        + _mode_css("body.theme-light", scheme.light)
+        + "\n"
+        + _mode_css("body.theme-dark", scheme.dark)
+    )
+
+
+def snippet_css() -> str:
+    logo = base64.b64encode((HERE / "logo.png").read_bytes()).decode("ascii")
+    return (HERE / "teach-me.css").read_text(encoding="utf-8").replace('url("logo.png")', f'url("data:image/png;base64,{logo}")')
+
+
+def graph_groups(scheme: Scheme) -> list[dict]:
+    """The colour groups of the graph view : one per type of note, in the light colours of the scheme."""
+    groups = []
+    for kind, slot in TYPES.items():
+        color = scheme.light.colors[slot] if slot else scheme.light.accent
+        red, green, blue = rgb(color)
+        groups.append({"query": f"[type:{kind}]", "color": {"a": 1, "rgb": (red << 16) + (green << 8) + blue}})
+    return groups
+
+
+def _is_ours(group: dict) -> bool:
+    return str(group.get("query", "")).startswith("[type:") and str(group.get("query", "")).removeprefix("[type:").rstrip("]") in TYPES
+
+
+# --------------------------------------------------------------------------- #
+# Profiles
+# --------------------------------------------------------------------------- #
+
+CORE_PLUGINS = {
+    "file-explorer": True,
+    "global-search": True,
+    "switcher": True,
+    "graph": True,
+    "backlink": True,
+    "outgoing-link": True,
+    "canvas": True,
+    "properties": True,
+    "page-preview": True,
+    "bookmarks": True,
+    "outline": True,
+    "word-count": True,
+    "command-palette": True,
+    "editor-status": True,
+    "file-recovery": True,
+    "bases": True,
+    "daily-notes": False,
+    "slides": False,
+    "templates": False,
+}
+TEACHER_CORE_PLUGINS = {**CORE_PLUGINS, "slides": True, "templates": True}
+
+APP = {
+    "alwaysUpdateLinks": True,
+    "attachmentFolderPath": "attachments",
+    "newLinkFormat": "shortest",
+    "readableLineLength": True,
+    "propertiesInDocument": "visible",
+    "showInlineTitle": True,
+    "userIgnoreFilters": ["bases/", "_drafts/"],
+    "mobileToolbarCommands": [
+        "homepage:open-homepage",
+        "editor:toggle-checklist-status",
+        "markdown:toggle-preview",
+        "editor:attach-file",
+        "editor:undo",
+        "editor:redo",
+        "editor:indent-list",
+        "editor:unindent-list",
+        "editor:configure-toolbar",
+    ],
+}
+
+HOTKEYS = {
+    "homepage:open-homepage": [{"modifiers": ["Mod", "Shift"], "key": "H"}],
+    "graph:open-local": [{"modifiers": ["Mod", "Shift"], "key": "G"}],
+    "properties:open-local": [{"modifiers": ["Mod", "Shift"], "key": "I"}],
+}
+"""Shortcuts free in a new vault : Home, the local graph of the note (its skills, its course), and its properties."""
+TEACHER_HOTKEYS = {**HOTKEYS, "slides:start": [{"modifiers": ["Mod", "Shift"], "key": "S"}]}
+
+GIT = {
+    "commitMessage": "teach-me: {{date}}",
+    "autoCommitMessage": "teach-me (auto): {{date}}",
+    "commitDateFormat": "YYYY-MM-DD HH:mm",
+    "autoSaveInterval": 5,
+    "autoBackupAfterFileChange": True,
+    "autoPullInterval": 3,
+    "autoPullOnBoot": True,
+    "pullBeforePush": True,
+    "disablePopupsForNoChanges": True,
+    "showErrorNotices": True,
+}
+"""The settings of the Git community plugin, written before it is installed : it pulls when Obsidian starts and every
+3 minutes (what the cloud sessions pushed), and commits and pushes 5 minutes after the last change."""
+
+
+def homepage(note: str) -> dict:
+    """The settings of the Homepage community plugin : `note` opens when the vault opens, on desktop and on the phone."""
+    return {
+        "version": 4,
+        "homepages": {
+            "Main Homepage": {
+                "value": note,
+                "kind": "File",
+                "openOnStartup": True,
+                "openMode": "Replace all open notes",
+                "manualOpenMode": "Keep open notes",
+                "view": "Reading view",
+                "revertView": True,
+                "openWhenEmpty": True,
+                "refreshDataview": False,
+                "autoCreate": False,
+                "autoScroll": False,
+                "pin": False,
+                "commands": [],
+                "alwaysApply": False,
+                "hideReleaseNotes": False,
+            }
+        },
+        "separateMobile": False,
+    }
+
+
+def _bookmark(path: str) -> dict:
+    return {"type": "file", "ctime": 0, "path": path, "title": Path(path).stem}
+
+
+@dataclass(frozen=True)
+class Profile:
+    name: str
+    home: str
+    """The note that opens with the vault."""
+    core_plugins: dict[str, bool]
+    hotkeys: dict[str, list]
+
+
+PROFILE: dict[str, Profile] = {
+    "student": Profile("student", "Home.md", CORE_PLUGINS, HOTKEYS),
+    "teacher": Profile("teacher", "teacher.md", TEACHER_CORE_PLUGINS, TEACHER_HOTKEYS),
+}
+
+GITIGNORE = [".obsidian/workspace*.json", ".trash/", "_drafts/", ".teach-me/lock"]
+"""What git never keeps : the open tabs of each device, the deleted notes, the drafts of cloud sessions, the lock of the server."""
+
+
+# --------------------------------------------------------------------------- #
+# Writing the settings
+# --------------------------------------------------------------------------- #
+
+
+def _read(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _write(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
+def _merge_file(path: Path, add: Callable[[Any], Optional[Any]], changes: list[str], root: Path) -> None:
+    """Calls `add` with the content of a JSON file (None when missing or unreadable) ; writes what it returns, if anything."""
+    current = _read(path)
+    if path.is_file() and current is None:
+        changes.append(f"{path.relative_to(root).as_posix()} : left as is, it isn't valid JSON")
+        return
+    updated = add(current)
+    if updated is not None and updated != current:
+        _write(path, updated)
+        changes.append(path.relative_to(root).as_posix())
+
+
+def _missing_keys(defaults: dict) -> Callable[[Any], Optional[dict]]:
+    def add(current: Any) -> Optional[dict]:
+        if current is not None and not isinstance(current, dict):
+            return None
+        return {**defaults, **(current or {})}
+
+    return add
+
+
+def _hotkeys(defaults: dict) -> Callable[[Any], Optional[dict]]:
+    def add(current: Any) -> Optional[dict]:
+        if current is not None and not isinstance(current, dict):
+            return None
+        current = dict(current or {})
+        taken = {(tuple(sorted(key.get("modifiers", []))), key.get("key")) for keys in current.values() if isinstance(keys, list) for key in keys if isinstance(key, dict)}
+        for command, keys in defaults.items():
+            if command in current:
+                continue  # the user chose its shortcut, or removed it on purpose
+            if any((tuple(sorted(key["modifiers"])), key["key"]) in taken for key in keys):
+                continue
+            current[command] = keys
+        return current
+
+    return add
+
+
+def _bookmarks(paths: list[str]) -> Callable[[Any], Optional[dict]]:
+    def add(current: Any) -> Optional[dict]:
+        if current is not None and not isinstance(current, dict):
+            return None
+        current = dict(current or {})
+        items = list(current.get("items") or [])
+        known = {item.get("path") for item in items if isinstance(item, dict)}
+        items += [_bookmark(path) for path in paths if path not in known]
+        return {**current, "items": items}
+
+    return add
+
+
+def _appearance(scheme: Optional[str]) -> Callable[[Any], Optional[dict]]:
+    """Enables the layout snippet and, when `scheme` is given, that scheme only (none : keeps the scheme already enabled, or the default)."""
+
+    def add(current: Any) -> Optional[dict]:
+        if current is not None and not isinstance(current, dict):
+            return None
+        current = dict(current or {})
+        enabled = [name for name in current.get("enabledCssSnippets") or [] if isinstance(name, str)]
+        enabled_schemes = [name for name in enabled if name.startswith(SCHEME_PREFIX)]
+        chosen = scheme or (enabled_schemes[0].removeprefix(SCHEME_PREFIX) if enabled_schemes else DEFAULT_SCHEME)
+        enabled = [name for name in enabled if not name.startswith(SCHEME_PREFIX) or scheme is None and name == SCHEME_PREFIX + chosen]
+        for name in (SNIPPET, SCHEME_PREFIX + chosen):
+            if name not in enabled:
+                enabled.append(name)
+        return {**current, "enabledCssSnippets": enabled}
+
+    return add
+
+
+def _graph(scheme: Scheme) -> Callable[[Any], Optional[dict]]:
+    def add(current: Any) -> Optional[dict]:
+        if current is not None and not isinstance(current, dict):
+            return None
+        current = dict(current or {})
+        others = [group for group in current.get("colorGroups") or [] if isinstance(group, dict) and not _is_ours(group)]
+        return {**current, "colorGroups": others + graph_groups(scheme)}
+
+    return add
+
+
+def current_scheme(root: Path) -> str:
+    """The scheme enabled in a vault, or the default one."""
+    appearance = _read(root / FOLDER / "appearance.json")
+    enabled = appearance.get("enabledCssSnippets") if isinstance(appearance, dict) else None
+    for name in enabled or []:
+        if isinstance(name, str) and name.startswith(SCHEME_PREFIX) and name.removeprefix(SCHEME_PREFIX) in SCHEMES:
+            return name.removeprefix(SCHEME_PREFIX)
+    return DEFAULT_SCHEME
+
+
+def write_snippets(root: Path, changes: list[str]) -> None:
+    snippets = root / FOLDER / "snippets"
+    files = {f"{SNIPPET}.css": snippet_css(), **{f"{SCHEME_PREFIX}{name}.css": scheme_css(scheme) for name, scheme in SCHEMES.items()}}
+    for name, text in files.items():
+        path = snippets / name
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+            changes.append(path.relative_to(root).as_posix())
+
+
+def write_gitignore(root: Path, changes: list[str]) -> None:
+    path = root / ".gitignore"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    missing = [line for line in GITIGNORE if line not in lines]
+    if missing:
+        path.write_text("\n".join(lines + missing) + "\n", encoding="utf-8", newline="\n")
+        changes.append(".gitignore")
+
+
+def apply(root: Path, profile: str = "student", scheme: Optional[str] = None, home: Optional[str] = None) -> list[str]:
+    """Writes the settings of `profile` into the vault at `root`, keeping every setting of the user.
+
+    `scheme` changes the colours ; None keeps the scheme of the vault (the default one in a new vault).
+    `home` is the note that opens with the vault, relative to it ; None : the profile's (`Home.md`, `teacher.md`).
+    Returns the files written, relative to the vault.
+    """
+    if profile not in PROFILE:
+        raise ValueError(f"Unknown profile '{profile}' : use one of {', '.join(PROFILES)}.")
+    if scheme is not None and scheme not in SCHEMES:
+        raise ValueError(f"Unknown scheme '{scheme}' : use one of {', '.join(SCHEMES)}.")
+    settings = PROFILE[profile]
+    home = home or settings.home
+    folder = root / FOLDER
+    changes: list[str] = []
+    _merge_file(folder / "core-plugins.json", _missing_keys(settings.core_plugins), changes, root)
+    _merge_file(folder / "app.json", _missing_keys(APP), changes, root)
+    _merge_file(folder / "hotkeys.json", _hotkeys(settings.hotkeys), changes, root)
+    _merge_file(folder / "bookmarks.json", _bookmarks([home]), changes, root)
+    _merge_file(folder / "appearance.json", _appearance(scheme), changes, root)
+    _merge_file(folder / "graph.json", _graph(SCHEMES[scheme or current_scheme(root)]), changes, root)
+    _merge_file(folder / "plugins" / "obsidian-git" / "data.json", _missing_keys(GIT), changes, root)
+    _merge_file(folder / "plugins" / "homepage" / "data.json", lambda current: homepage(home.removesuffix(".md")) if current is None else None, changes, root)
+    write_snippets(root, changes)
+    write_gitignore(root, changes)
+    return changes
+
+
+def set_scheme(root: Path, scheme: str) -> list[str]:
+    """Changes the colours of a vault : the scheme snippet enabled, and the colour groups of the graph."""
+    if scheme not in SCHEMES:
+        raise ValueError(f"Unknown scheme '{scheme}' : use one of {', '.join(SCHEMES)}.")
+    changes: list[str] = []
+    write_snippets(root, changes)
+    _merge_file(root / FOLDER / "appearance.json", _appearance(scheme), changes, root)
+    _merge_file(root / FOLDER / "graph.json", _graph(SCHEMES[scheme]), changes, root)
+    return changes
+
+
+def is_set_up(root: Path) -> bool:
+    """Whether the vault has the teach-me look : its snippet, enabled."""
+    appearance = _read(root / FOLDER / "appearance.json")
+    enabled = appearance.get("enabledCssSnippets") if isinstance(appearance, dict) else None
+    return (root / FOLDER / "snippets" / f"{SNIPPET}.css").is_file() and SNIPPET in (enabled or [])
+
+
+def css_classes(kind: str) -> list[str]:
+    """The `cssclasses` of a note of this type, which the snippet styles."""
+    return [SNIPPET, f"{SNIPPET}-{kind}"]

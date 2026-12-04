@@ -10,6 +10,9 @@ skills:
   - "[[skill-select]]"
 description: "The teams write the queries of their bookshop."
 audience: student
+cssclasses:
+  - teach-me
+  - teach-me-autonomy
 ---
 
 # First queries

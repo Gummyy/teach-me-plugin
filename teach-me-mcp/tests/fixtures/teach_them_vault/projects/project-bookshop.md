@@ -1,6 +1,9 @@
 ---
 type: project
 audience: student
+cssclasses:
+  - teach-me
+  - teach-me-project
 ---
 
 # A bookshop database

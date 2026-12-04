@@ -11,6 +11,9 @@ skills:
   - "[[skill-select]]"
 description: "Each team presents its bookshop."
 audience: student
+cssclasses:
+  - teach-me
+  - teach-me-presentation
 ---
 
 # Final presentation

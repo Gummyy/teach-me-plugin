@@ -6,6 +6,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from teach_me import obsidian
 from teach_me.vault import markdown
 from teach_me.vault.notes import Vault, files
 
@@ -34,7 +35,8 @@ def unlink_removed(text: str, removed: set[str]) -> tuple[str, int]:
 
 
 def export(source: Path, destination: Path, force: bool = False) -> Exported:
-    """Copies the vault without the teacher notes, the teacher blocks and the Obsidian workspace.
+    """Copies the vault without the teacher notes and the teacher blocks. The students get the Obsidian settings of a
+    `teach-me` vault (the student profile), in the colours of the teacher's vault, and their course note opens first.
 
     Raises:
         ExportError: when the destination is inside the vault, or exists without `force`
@@ -51,9 +53,7 @@ def export(source: Path, destination: Path, force: bool = False) -> Exported:
     teacher = {note.path for note in vault.notes.values() if note.teacher_only}
     removed = {path.stem for path in teacher}
     copied = unlinked = 0
-    obsidian = vault.root / ".obsidian"
-    keep = [p for p in sorted(obsidian.rglob("*")) if p.is_file() and "workspace" not in p.name] if obsidian.is_dir() else []
-    for path in files(vault.root) + keep:
+    for path in files(vault.root):
         if path in teacher:
             continue
         target = destination / path.relative_to(vault.root)
@@ -65,4 +65,7 @@ def export(source: Path, destination: Path, force: bool = False) -> Exported:
         else:
             shutil.copy2(path, target)
         copied += 1
+    courses = [note for note in vault.courses() if note.path not in teacher]
+    home = courses[0].relative if courses else None
+    obsidian.apply(destination, "student", obsidian.current_scheme(vault.root), home=home)
     return Exported(copied, len(teacher), unlinked)

@@ -1,0 +1,77 @@
+/* teach-me : the look of the notes written by teach-me and teach-them.
+   Every such note has `cssclasses: [teach-me, teach-me-<type>]`. The colours come from the scheme snippet
+   (teach-me-scheme-<name>.css) : enable one of them in Settings → Appearance → CSS snippets, or ask the agent.
+   Written by the teach-me plugin : your changes are lost when it writes it again. Put yours in a snippet of your own. */
+
+/* Defaults, when no scheme is enabled : the accent colour of the theme. */
+body {
+  --tm-lesson: var(--color-accent);
+  --tm-practice: var(--color-yellow);
+  --tm-exam: var(--color-red);
+  --tm-work: var(--color-green);
+  --tm-skill: var(--color-purple);
+  --tm-resource: var(--color-cyan);
+  --tm-lesson-rgb: var(--color-accent-rgb, 124, 92, 255);
+  --tm-practice-rgb: var(--color-yellow-rgb);
+  --tm-exam-rgb: var(--color-red-rgb);
+  --tm-work-rgb: var(--color-green-rgb);
+  --tm-skill-rgb: var(--color-purple-rgb);
+  --tm-resource-rgb: var(--color-cyan-rgb);
+}
+
+/* The colour and the label of each kind of note */
+.teach-me { --tm-note: var(--interactive-accent); --tm-note-rgb: var(--tm-lesson-rgb); --tm-label: ""; }
+.teach-me-class { --tm-note: var(--tm-lesson); --tm-note-rgb: var(--tm-lesson-rgb); --tm-label: "📖 Class"; }
+.teach-me-activity { --tm-note: var(--tm-practice); --tm-note-rgb: var(--tm-practice-rgb); --tm-label: "🤸 Activity"; }
+.teach-me-autonomy { --tm-note: var(--tm-practice); --tm-note-rgb: var(--tm-practice-rgb); --tm-label: "🧭 Autonomy"; }
+.teach-me-quiz { --tm-note: var(--tm-exam); --tm-note-rgb: var(--tm-exam-rgb); --tm-label: "❓ Quiz"; }
+.teach-me-presentation { --tm-note: var(--tm-exam); --tm-note-rgb: var(--tm-exam-rgb); --tm-label: "🎤 Presentation"; }
+.teach-me-deliverable { --tm-note: var(--tm-work); --tm-note-rgb: var(--tm-work-rgb); --tm-label: "📦 Deliverable"; }
+.teach-me-project { --tm-note: var(--tm-work); --tm-note-rgb: var(--tm-work-rgb); --tm-label: "🛠️ Project"; }
+.teach-me-skill { --tm-note: var(--tm-skill); --tm-note-rgb: var(--tm-skill-rgb); --tm-label: "🎯 Skill"; }
+.teach-me-resource { --tm-note: var(--tm-resource); --tm-note-rgb: var(--tm-resource-rgb); --tm-label: "🔗 Resource"; }
+.teach-me-helper { --tm-note: var(--tm-resource); --tm-note-rgb: var(--tm-resource-rgb); --tm-label: "🧰 Helper"; }
+.teach-me-course { --tm-label: "🎓 Course"; }
+.teach-me-user { --tm-label: "🙂 Student"; }
+.teach-me-teacher { --tm-label: "🧑‍🏫 Teacher"; }
+.teach-me-instructions { --tm-label: "🔒 For the teacher"; }
+
+/* The title : a small label above it, its colour, and a band below it */
+.teach-me .inline-title {
+  color: var(--tm-note);
+  padding-bottom: 0.25em;
+  border-bottom: 3px solid rgba(var(--tm-note-rgb), 0.6);
+}
+.teach-me .inline-title::before {
+  content: var(--tm-label);
+  display: block;
+  margin-bottom: 0.3em;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Home : the bear instead of a label */
+.teach-me-home .inline-title::before {
+  content: "";
+  height: 96px;
+  background: url("logo.png") no-repeat left bottom / contain;
+}
+
+/* The sections */
+.teach-me .markdown-rendered h2,
+.teach-me .HyperMD-header-2 { color: var(--tm-note); }
+.teach-me .markdown-rendered h2 { border-bottom: 1px solid rgba(var(--tm-note-rgb), 0.25); padding-bottom: 0.15em; }
+
+/* Questions, hints and examples take the colour of the note */
+.teach-me .callout[data-callout="question"],
+.teach-me .callout[data-callout="example"] { --callout-color: var(--tm-note-rgb); }
+
+/* The properties the tools need but the student never reads */
+.teach-me .metadata-property[data-property-key="id"],
+.teach-me .metadata-property[data-property-key="cssclasses"] { display: none; }
+
+/* The views of Home, the courses and the projects : cards with the colour of the note */
+.teach-me .bases-cards-item { border-top: 3px solid rgba(var(--tm-note-rgb), 0.6); }

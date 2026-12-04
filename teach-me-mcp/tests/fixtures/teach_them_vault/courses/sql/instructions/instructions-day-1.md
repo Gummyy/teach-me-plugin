@@ -2,6 +2,9 @@
 type: instructions
 course: "[[course-sql]]"
 audience: teacher
+cssclasses:
+  - teach-me
+  - teach-me-instructions
 ---
 
 # Day 1

@@ -11,6 +11,9 @@ deliverables: 0
 dates: []
 projects:
   - "[[project-bookshop]]"
+cssclasses:
+  - teach-me
+  - teach-me-course
 ---
 
 # SQL in three days

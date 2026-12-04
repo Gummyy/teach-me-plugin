@@ -10,6 +10,9 @@ skills:
   - "[[skill-select]]"
 description: "Recall of day 1."
 audience: student
+cssclasses:
+  - teach-me
+  - teach-me-quiz
 ---
 
 # Recall quiz · day 2

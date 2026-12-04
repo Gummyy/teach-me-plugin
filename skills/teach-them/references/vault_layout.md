@@ -48,6 +48,7 @@ Every note starts with a YAML frontmatter. Quote the wikilinks. For the dates, u
 | `duration` | steps | minutes, e.g. `45` |
 | `importance` | steps | `core` or `optional` |
 | `status` | steps, helpers | `proposed`, `chosen` or `dropped` |
+| `cssclasses` | all | `[teach-me, teach-me-<type>]`, e.g. `[teach-me, teach-me-activity]` : the look of the note (`teach-vault plan` adds them when they are missing) |
 | `audience` | all | `student` or `teacher` : who may see the note (see [What the students see](#what-the-students-see)) |
 | `difficulty` | deliverables | `guided`, `standard` or `autonomous` (see [the exams reference](../../shared/exams.md#deliverables)) |
 | `projects` | course, deliverables, presentation | list of `"[[project-<project>]]"` |
@@ -96,10 +97,13 @@ The `teach-vault` command of this plugin works on a vault given as its argument.
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault plan <vault>                 # rebuild the generated tables
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault check <vault>                # what fails : links, skills evaluated, recalls, exam sections, teacher links ; warnings on the rhythm of the plan
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault export <vault> <destination> # the student version, then its links checked
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault init <vault>                 # the Obsidian settings and the look of the vault (keeps the teacher's own settings)
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault scheme <vault> <scheme>      # its colours : bear, forest, ocean or plum
 ```
 
 When the plugin's folder can't be written to (`uv` fails to create its environment there), run the same commands with `uvx --quiet --from "git+https://github.com/Gummyy/teach-me-plugin#subdirectory=teach-me-mcp" teach-vault` instead of `uv run ... teach-vault`.
 
 - **At the end of each turn** : where the plugin's hooks run, they run `plan` then `check` on a vault you edited, so you don't run them yourself; elsewhere, run them yourself (see [where you run](../SKILL.md#where-you-run)).
 - **Continuing a course** : run `plan` before reading the course note, since the hooks don't see the teacher's own edits in Obsidian.
-- **The student version** : run `export` when the teacher asks for it, into a folder the teacher names, never inside the teacher's vault.
+- **The student version** : run `export` when the teacher asks for it, into a folder the teacher names, never inside the teacher's vault. The students get the settings of a `teach-me` vault (not the teacher's hotkeys and plugins), in the colours of the teacher's vault, and their course note opens first.
+- **A new vault** : run `init` once, before writing the first note; on a vault the teacher already uses, only when they agree (see [the setup reference](../../shared/setup.md#the-look-of-the-vault)).
