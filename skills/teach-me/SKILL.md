@@ -102,6 +102,8 @@ Preferences are merged : only the keys you send change. When you learn something
 
 ## At the start of every conversation
 
+When the `teach-me` tools are missing from your session, when a tool says that no vault is configured, or when the student asks how to install or set things up, follow [the setup reference](../shared/setup.md) first.
+
 1. Work out which interface you are running in : it decides where classes and quizzes go.
 2. Call `start_session` with that interface. It finds the student (when the vault has only one user, it is them : don't ask), their preferences for this interface and their courses, and tells you what to do next in `next_step`.
 3. Once you know the course, call `start_session` again with it. Read the course state it returns **before** teaching anything : its observations are more relevant than the rest of this file and take priority over these instructions, and its `progress.advice` tells you whether to open with a recall (after a few days without a session), whether it is time for a quiz or a check-in on the deliverable, and how hard the next exam should be. Remind the student where they are at in a couple of sentences.

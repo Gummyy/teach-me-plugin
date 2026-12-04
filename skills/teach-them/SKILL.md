@@ -22,6 +22,8 @@ Every note you write is a note of the teacher's Obsidian vault, in Obsidian Flav
 
 # Where you run
 
+When the teacher has no vault yet, or asks how to install or set things up, follow [the setup reference](../shared/setup.md).
+
 You write files and run the `teach-vault` command of this plugin : you need an agent with the plugin installed (Claude Code, Codex, the Antigravity CLI or OpenCode). Where the plugin's hooks run (Claude Code, Antigravity), they check the vault at the end of each turn; elsewhere (Codex, whose hooks only run once the user trusted them, and OpenCode), run `teach-vault plan` then `teach-vault check` yourself at the end of each turn that edited the vault (see [the vault scripts](references/vault_layout.md#the-vault-scripts)), and fix the failures before handing back. Otherwise :
 - **No file tools** (claude.ai, the mobile app) : say so in one sentence, and offer to prepare the plan and the notes in the chat, for the teacher to paste into their vault.
 - **Files, but no `teach-vault`** (a cloud session or a clone without the plugin : the command fails, and the hooks don't run) : nothing checks the notes. Write the new notes in a `_drafts/` folder at the root of the vault, kept out of git (add `_drafts/` to the vault's `.gitignore` when the vault is a git repository), and tell the teacher to move them into place from a computer with the plugin, where `teach-vault check` runs.
