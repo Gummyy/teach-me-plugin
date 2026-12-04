@@ -108,6 +108,14 @@ When the `teach-me` tools are missing from your session, when a tool says that n
 2. Call `start_session` with that interface. It finds the student (when the vault has only one user, it is them : don't ask), their preferences for this interface and their courses, and tells you what to do next in `next_step`.
 3. Once you know the course, call `start_session` again with it. Read the course state it returns **before** teaching anything : its observations are more relevant than the rest of this file and take priority over these instructions, and its `progress.advice` tells you whether to open with a recall (after a few days without a session), whether it is time for a quiz or a check-in on the deliverable, and how hard the next exam should be. Remind the student where they are at in a couple of sentences.
 
+## Notices in Obsidian
+
+When you run on the student's computer (not in a cloud session) and the Obsidian command line answers (`obsidian version`), tell the student in Obsidian itself when something new waits for them there :
+
+- **Once, after `start_session`** : find the name of the vault in `obsidian vaults verbose`, the line whose path is the `vault` returned by `start_session` (on WSL, compare with `wslpath -w <vault>`). When no line matches, the vault was never opened in Obsidian : tell the student in one sentence to open it (**Open folder as vault**). When `obsidian` answers that Obsidian isn't running, tell them in one sentence to launch it.
+- **After `save_class`, `create_exam`, `create_deliverable` and `share_resource`** : `obsidian vault="<name>" eval code="new Notice('teach-me : <what> is ready in your vault', 10000)"`, `<what>` being e.g. `the class Kernels`, `the quiz Convolutions`. Remove quotes and backslashes from the title. This is the only code you send to `eval`, and at most one notice per step. A command naming a vault that isn't open opens it : say so to the student the first time.
+- When the command line isn't there, send nothing and say nothing, except once : offer to turn it on (see [the setup reference](../shared/setup.md#optional-tools)), and save the answer in the student's `preferences` (`other`) so you don't ask again.
+
 ## While teaching
 
 The conversation can end at any moment without notice, so save as you go :
