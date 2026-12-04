@@ -61,17 +61,17 @@ body {
 }
 
 /* The sections */
-.teach-me .markdown-rendered h2,
+.teach-me h2,
 .teach-me .HyperMD-header-2 { color: var(--tm-note); }
-.teach-me .markdown-rendered h2 { border-bottom: 1px solid rgba(var(--tm-note-rgb), 0.25); padding-bottom: 0.15em; }
+.teach-me.markdown-rendered h2 { border-bottom: 1px solid rgba(var(--tm-note-rgb), 0.25); padding-bottom: 0.15em; }
 
 /* Questions, hints and examples take the colour of the note */
 .teach-me .callout[data-callout="question"],
-.teach-me .callout[data-callout="example"] { --callout-color: var(--tm-note-rgb); }
+.teach-me .callout[data-callout="example"] { --callout-color: var(--tm-note); }
 
 /* The properties the tools need but the student never reads */
 .teach-me .metadata-property[data-property-key="id"],
 .teach-me .metadata-property[data-property-key="cssclasses"] { display: none; }
 
-/* The views of Home, the courses and the projects : cards with the colour of the note */
-.teach-me .bases-cards-item { border-top: 3px solid rgba(var(--tm-note-rgb), 0.6); }
+/* The views of Home, the courses and the projects : their headers in the colour of the note */
+.teach-me .bases-table-header-name { color: var(--tm-note); }

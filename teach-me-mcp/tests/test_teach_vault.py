@@ -297,5 +297,4 @@ def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(
     assert not (settings / "workspace.json").exists()
     assert json.loads((settings / "core-plugins.json").read_text())["slides"] is False  # the student profile, not the teacher's
     assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-plum"]
-    homepage = json.loads((settings / "plugins" / "homepage" / "data.json").read_text())
-    assert homepage["homepages"]["Main Homepage"]["value"] == "courses/sql/course-sql"
+    assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "courses/sql/course-sql.md"

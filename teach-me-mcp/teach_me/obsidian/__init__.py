@@ -226,6 +226,13 @@ HOTKEYS = {
 """Shortcuts free in a new vault : Home, the local graph of the note (its skills, its course), and its properties."""
 TEACHER_HOTKEYS = {**HOTKEYS, "slides:start": [{"modifiers": ["Mod", "Shift"], "key": "S"}]}
 
+GIT_PLUGIN = "obsidian-git"
+HOMEPAGE_PLUGIN = "homepage"
+SPACED_REPETITION_PLUGIN = "obsidian-spaced-repetition"
+COMMUNITY_PLUGINS = (GIT_PLUGIN, HOMEPAGE_PLUGIN, SPACED_REPETITION_PLUGIN)
+"""The community plugins the setup proposes, installed with the Obsidian command line : `apply` writes the settings of the
+first two once they are installed (installing a plugin sets an earlier data.json aside, as data.json.bak)."""
+
 GIT = {
     "commitMessage": "teach-me: {{date}}",
     "autoCommitMessage": "teach-me (auto): {{date}}",
@@ -238,14 +245,14 @@ GIT = {
     "disablePopupsForNoChanges": True,
     "showErrorNotices": True,
 }
-"""The settings of the Git community plugin, written before it is installed : it pulls when Obsidian starts and every
+"""The settings of the Git community plugin : it pulls when Obsidian starts and every
 3 minutes (what the cloud sessions pushed), and commits and pushes 5 minutes after the last change."""
 
 
 def homepage(note: str) -> dict:
     """The settings of the Homepage community plugin : `note` opens when the vault opens, on desktop and on the phone."""
     return {
-        "version": 4,
+        "version": 5,
         "homepages": {
             "Main Homepage": {
                 "value": note,
@@ -256,6 +263,7 @@ def homepage(note: str) -> dict:
                 "view": "Reading view",
                 "revertView": True,
                 "openWhenEmpty": True,
+                "openOnNewTab": False,
                 "refreshDataview": False,
                 "autoCreate": False,
                 "autoScroll": False,
@@ -440,8 +448,9 @@ def apply(root: Path, profile: str = "student", scheme: Optional[str] = None, ho
     _merge_file(folder / "bookmarks.json", _bookmarks([home]), changes, root)
     _merge_file(folder / "appearance.json", _appearance(scheme), changes, root)
     _merge_file(folder / "graph.json", _graph(SCHEMES[scheme or current_scheme(root)]), changes, root)
-    _merge_file(folder / "plugins" / "obsidian-git" / "data.json", _missing_keys(GIT), changes, root)
-    _merge_file(folder / "plugins" / "homepage" / "data.json", lambda current: homepage(home.removesuffix(".md")) if current is None else None, changes, root)
+    for plugin, add in ((GIT_PLUGIN, _missing_keys(GIT)), (HOMEPAGE_PLUGIN, lambda current: homepage(home) if current is None else None)):
+        if (folder / "plugins" / plugin / "manifest.json").is_file():  # installing a plugin sets its data.json aside : written once it is there
+            _merge_file(folder / "plugins" / plugin / "data.json", add, changes, root)
     write_snippets(root, changes)
     write_gitignore(root, changes)
     return changes
