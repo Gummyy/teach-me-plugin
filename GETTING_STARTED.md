@@ -14,6 +14,7 @@ This guide installs `teach-me` on your computer, step by step, even if you have 
 | [Obsidian](https://obsidian.md) | shows your courses, classes, quizzes and report card |
 | the `teach-me` plugin | the teacher's skills and memory, added to your agent |
 | *optional* : git and a GitHub or GitLab account | to keep the history of your vault and to use it from several devices |
+| *optional* : 3 Obsidian plugins | Git, Homepage and Spaced Repetition (step 8) |
 
 The plugin was tested on Linux. It should run on macOS and Windows the same way : if something fails there, please [open an issue](https://github.com/Gummyy/teach-me-plugin/issues).
 
@@ -83,6 +84,10 @@ If you don't know which folder to choose, ask your agent : *"help me set up teac
 
 Then open it in Obsidian : on its start screen (or in the vault switcher, at the bottom left), choose **Open folder as vault**, then your folder.
 
+A new vault comes ready : each kind of note has its colour and its label, Home is in your bookmarks, and a few shortcuts help you move around (Ctrl+Shift+G, Cmd+Shift+G on a Mac : the map of the note's links; +I : its properties; +H : back to Home, once the Homepage plugin of step 8 is installed, which also opens Home first). If you already had a vault, the teacher offers these settings the first time, and keeps yours.
+
+**Colours** : 4 schemes, each in a light and a dark version, that follow Obsidian's light or dark mode : `bear` (the default, the colours of the teach-me bear), `forest`, `ocean` and `plum`. Ask your agent *"change the colours of my vault to ocean"*, or, in Obsidian, Settings → Appearance → CSS snippets : turn off the `teach-me-scheme-…` that is on, and turn on another one.
+
 Now ask your agent : *"teach me something"* (or, for a teacher, *"help me prepare a course for my students"*).
 
 ## 7. Optional : save your vault online
@@ -91,12 +96,22 @@ With git and a private online copy of your vault, you keep the history of every 
 
 Ask your agent : *"put my vault on GitHub"* (or GitLab). It checks that git is installed, and guides you through the rest. Keep the repository **private** : it holds your notes and your grades.
 
-To sync from Obsidian itself, install the **Git** community plugin of Obsidian (Settings → Community plugins → Browse → "Git").
+## 8. Optional : Obsidian plugins
 
-## 8. Optional : better notes and notices
+Three community plugins of Obsidian make your vault better. Your agent installs them for you when the Obsidian command line is on (step 9) : just say yes when it asks. Otherwise, in Obsidian : Settings → Community plugins → *Turn on community plugins* (Obsidian asks first, because they run code that isn't Obsidian's), then *Browse*, search the plugin, *Install*, then *Enable*.
+
+| Plugin | What it does |
+| --- | --- |
+| **Git** | saves the history of your vault 5 minutes after each change, and syncs it with your online copy (step 7). Installed by default when git is set up on your computer. It works on the phone too, but less reliably : tell your agent if it gives you trouble |
+| **Homepage** | opens Home when you open your vault |
+| **Spaced Repetition** | reviews flashcards you write in the *✏️ My notes* of a class : a line `#flashcards/<course>`, then one card per line, `question::answer`. Then *Review flashcards* in the command palette (Ctrl+P) |
+
+After the agent installed Git or Homepage, it writes their settings : close and open your vault (or let the agent reload it) to use them.
+
+## 9. Optional : better notes and notices
 
 - **obsidian-skills** ([kepano/obsidian-skills](https://github.com/kepano/obsidian-skills)) teaches your agent Obsidian's markdown : install it as its page says.
-- **The Obsidian command line** (Obsidian 1.12 and later) : in Obsidian, Settings → General → *Command line interface*. The teacher then shows a notice in Obsidian when a new class or quiz is ready, and tells you when your vault isn't open.
+- **The Obsidian command line** (Obsidian 1.12 and later) : in Obsidian, Settings → General → *Command line interface*. Your agent can then install the plugins of step 8 for you, show a notice in Obsidian when a new class or quiz is ready, and tell you when Obsidian is closed (it can't open Obsidian itself).
 
 ## Windows with WSL
 
