@@ -21,7 +21,9 @@
         "developerName": "Gummyy",
         "category": "Education",
         "websiteURL": "https://github.com/Gummyy/teach-me-plugin",
-        "defaultPrompt": "Teach me something new"
+        "defaultPrompt": "Teach me something new",
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
       }
     }
   }

@@ -1,5 +1,7 @@
 # teach-me
 
+<img src="assets/logo.png" alt="A puzzled bear at a laptop" width="160">
+
 A plugin for Claude Code, Codex, the Antigravity CLI and OpenCode, with two skills :
 
 - `teach-me` turns Claude into a teacher who remembers you : classes, quizzes, project deliverables and a report card, kept in your own Obsidian vault. Open `Home.md` in the vault to see where you are : your courses, exams to answer, deliverables in progress, resources to look at, skills to work on and projects; each project note shows the courses and skills that work on it, and what you built for it (Obsidian 1.9+ for the Bases views, 1.14+ for the resources board).
@@ -14,6 +16,7 @@ A plugin for Claude Code, Codex, the Antigravity CLI and OpenCode, with two skil
 | `.claude-plugin/`          | The Claude Code plugin manifest and the marketplace that lists it    |
 | `plugin.json`, `mcp.json`, `.agents/plugins/` | The Codex plugin ([Agent Plugins](https://agent-plugins.org/) format) and its marketplace |
 | `.antigravity-plugin/`, `mcp_config.json`, `hooks.json` | The Antigravity plugin : its manifest, MCP server and `teach-them` hooks (`scripts/antigravity_hook.sh`) |
+| `assets/logo.png`          | The logo, shown by Claude Code, Codex and Antigravity              |
 | `scripts/setup_vault.py`   | Makes a vault usable in cloud sessions (see below)                   |
 | `scripts/setup_opencode.py` | Adds the skills and the MCP server to OpenCode's config             |
 
