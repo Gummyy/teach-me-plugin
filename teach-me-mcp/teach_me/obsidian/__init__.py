@@ -239,14 +239,37 @@ GIT = {
     "commitDateFormat": "YYYY-MM-DD HH:mm",
     "autoSaveInterval": 5,
     "autoBackupAfterFileChange": True,
-    "autoPullInterval": 3,
-    "autoPullOnBoot": True,
-    "pullBeforePush": True,
     "disablePopupsForNoChanges": True,
     "showErrorNotices": True,
 }
-"""The settings of the Git community plugin : it pulls when Obsidian starts and every
-3 minutes (what the cloud sessions pushed), and commits and pushes 5 minutes after the last change."""
+"""The settings of the Git community plugin : it commits 5 minutes after the last change."""
+GIT_WITH_REMOTE = {"disablePush": False, "pullBeforePush": True, "autoPullInterval": 3, "autoPullOnBoot": True}
+"""With a remote, it also pulls when Obsidian starts and every 3 minutes (what the cloud sessions pushed), and pushes after each commit."""
+GIT_WITHOUT_REMOTE = {"disablePush": True, "pullBeforePush": False, "autoPullInterval": 0, "autoPullOnBoot": False}
+"""Without a remote, it only commits : a pull or a push would ask for a remote, again and again, in a window that takes the focus."""
+
+
+def has_remote(root: Path) -> bool:
+    """Whether the vault is a git repository with a remote."""
+    config = root / ".git" / "config"
+    try:
+        return '[remote "' in config.read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+def _git(root: Path) -> Callable[[Any], Optional[dict]]:
+    """The settings of the Git plugin. The ones that depend on a remote follow it, unless the user changed them."""
+    wanted, other = (GIT_WITH_REMOTE, GIT_WITHOUT_REMOTE) if has_remote(root) else (GIT_WITHOUT_REMOTE, GIT_WITH_REMOTE)
+
+    def add(current: Any) -> Optional[dict]:
+        if current is not None and not isinstance(current, dict):
+            return None
+        current = {**GIT, **(current or {})}
+        ours = all(current.get(key, value) == value for key, value in other.items())  # still the other mode of ours : not the user's choice
+        return {**current, **wanted} if ours else {**wanted, **current}
+
+    return add
 
 
 def homepage(note: str) -> dict:
@@ -448,7 +471,7 @@ def apply(root: Path, profile: str = "student", scheme: Optional[str] = None, ho
     _merge_file(folder / "bookmarks.json", _bookmarks([home]), changes, root)
     _merge_file(folder / "appearance.json", _appearance(scheme), changes, root)
     _merge_file(folder / "graph.json", _graph(SCHEMES[scheme or current_scheme(root)]), changes, root)
-    for plugin, add in ((GIT_PLUGIN, _missing_keys(GIT)), (HOMEPAGE_PLUGIN, lambda current: homepage(home) if current is None else None)):
+    for plugin, add in ((GIT_PLUGIN, _git(root)), (HOMEPAGE_PLUGIN, lambda current: homepage(home) if current is None else None)):
         if (folder / "plugins" / plugin / "manifest.json").is_file():  # installing a plugin sets its data.json aside : written once it is there
             _merge_file(folder / "plugins" / plugin / "data.json", add, changes, root)
     write_snippets(root, changes)

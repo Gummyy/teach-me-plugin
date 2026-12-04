@@ -75,14 +75,51 @@ def test_set_scheme_replaces_the_scheme_and_the_graph_colours(tmp_path):
         obsidian.set_scheme(tmp_path, "pink")
 
 
+def install(root, *plugins):
+    """What `obsidian plugin:install` leaves : the plugin's folder with its manifest (and an earlier data.json set aside)."""
+    for plugin in plugins:
+        folder = root / ".obsidian" / "plugins" / plugin
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "manifest.json").write_text("{}")
+
+
+def add_remote(root):
+    (root / ".git").mkdir(exist_ok=True)
+    (root / ".git" / "config").write_text('[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:me/vault.git\n')
+
+
 def test_the_settings_of_a_community_plugin_are_written_once_it_is_installed(tmp_path):
     obsidian.apply(tmp_path)
-    for plugin in ("obsidian-git", "homepage"):
-        folder = tmp_path / ".obsidian" / "plugins" / plugin
-        folder.mkdir(parents=True)
-        (folder / "manifest.json").write_text("{}")  # what `obsidian plugin:install` writes ; it sets an earlier data.json aside
-    (tmp_path / ".obsidian" / "plugins" / "obsidian-git" / "data.json").write_text(json.dumps({"autoPullInterval": 0}))
+    install(tmp_path, "obsidian-git", "homepage")
     assert obsidian.apply(tmp_path) == [".obsidian/plugins/obsidian-git/data.json", ".obsidian/plugins/homepage/data.json"]
-    git = read(tmp_path, "plugins/obsidian-git/data.json")
-    assert git["autoPullInterval"] == 0 and git["autoPullOnBoot"] is True  # the user's choice is kept
+    assert read(tmp_path, "plugins/obsidian-git/data.json")["autoSaveInterval"] == 5
     assert read(tmp_path, "plugins/homepage/data.json")["homepages"]["Main Homepage"]["value"] == "Home.md"
+
+
+def test_without_a_remote_git_only_commits(tmp_path):
+    install(tmp_path, "obsidian-git")
+    obsidian.apply(tmp_path)
+    git = read(tmp_path, "plugins/obsidian-git/data.json")
+    assert git["disablePush"] is True and git["pullBeforePush"] is False and git["autoPullInterval"] == 0 and git["autoPullOnBoot"] is False
+    assert git["autoSaveInterval"] == 5 and git["autoBackupAfterFileChange"] is True
+
+
+def test_git_pulls_and_pushes_once_the_vault_has_a_remote_and_back(tmp_path):
+    install(tmp_path, "obsidian-git")
+    obsidian.apply(tmp_path)
+    add_remote(tmp_path)
+    assert obsidian.apply(tmp_path) == [".obsidian/plugins/obsidian-git/data.json"]
+    git = read(tmp_path, "plugins/obsidian-git/data.json")
+    assert git["disablePush"] is False and git["pullBeforePush"] is True and git["autoPullInterval"] == 3 and git["autoPullOnBoot"] is True
+    (tmp_path / ".git" / "config").write_text("[core]\n")
+    obsidian.apply(tmp_path)
+    assert read(tmp_path, "plugins/obsidian-git/data.json")["disablePush"] is True
+
+
+def test_the_git_settings_of_the_user_are_kept(tmp_path):
+    install(tmp_path, "obsidian-git")
+    (tmp_path / ".obsidian" / "plugins" / "obsidian-git" / "data.json").write_text(json.dumps({"autoPullInterval": 10, "commitMessage": "mine"}))
+    add_remote(tmp_path)
+    obsidian.apply(tmp_path)
+    git = read(tmp_path, "plugins/obsidian-git/data.json")
+    assert git["autoPullInterval"] == 10 and git["commitMessage"] == "mine" and git["disablePush"] is False

@@ -102,7 +102,7 @@ Three community plugins of Obsidian make your vault better. Your agent installs 
 
 | Plugin | What it does |
 | --- | --- |
-| **Git** | saves the history of your vault 5 minutes after each change, and syncs it with your online copy (step 7). Installed by default when git is set up on your computer. It works on the phone too, but less reliably : tell your agent if it gives you trouble |
+| **Git** | saves the history of your vault 5 minutes after each change, and, once your vault has an online copy (step 7), syncs it. Installed by default when git is set up on your computer. It works on the phone too, but less reliably : tell your agent if it gives you trouble |
 | **Homepage** | opens Home when you open your vault |
 | **Spaced Repetition** | reviews flashcards you write in the *✏️ My notes* of a class : a line `#flashcards/<course>`, then one card per line, `question::answer`. Then *Review flashcards* in the command palette (Ctrl+P) |
 

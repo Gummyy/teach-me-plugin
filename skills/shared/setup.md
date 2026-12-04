@@ -54,7 +54,7 @@ Three community plugins make the vault better. Install them with the Obsidian co
 
 | Plugin | id | When | What it brings |
 | --- | --- | --- | --- |
-| **Git** | `obsidian-git` | by default, when `git` is installed and configured on the computer (`git config user.name` answers), even without a remote | commits the vault 5 minutes after the last change, pulls when Obsidian starts and every 3 minutes, and pushes when there is a remote : the history of every change, and the sync with the cloud sessions and the other devices |
+| **Git** | `obsidian-git` | by default, when `git` is installed and configured on the computer (`git config user.name` answers), even without a remote | commits the vault 5 minutes after the last change; with a remote, also pulls when Obsidian starts and every 3 minutes, and pushes after each commit : the history of every change, and the sync with the cloud sessions and the other devices. Without a remote, its pulls and pushes are off : they would ask for a remote again and again, in a window that takes the focus |
 | **Homepage** | `homepage` | always proposed | opens Home (or the teacher's note) when the vault opens, on the computer and on the phone |
 | **Spaced Repetition** | `obsidian-spaced-repetition` | proposed to a student once, as an option | reviews flashcards the student writes in the `✏️ My notes` of a class : a line `#flashcards/<course>`, then one card per line, `question::answer`. Never write cards in the notes yourself |
 
@@ -75,6 +75,7 @@ A vault in git keeps the history of every change, and a remote copy of it lets t
    - **No GitHub but GitLab** : use it, the same way (`glab auth login`, then `glab repo create <name> --private`, or the website). Cloud sessions won't reach it.
    - **Neither** : tell them, in one or two sentences, that the vault then lives on this computer only : no other device, no cloud session, until they add a remote, which they can do any time by asking you. Don't push them to create an account now.
 3. Always **private** : the vault holds their progress and their notes.
+   Once the remote is added and the first push done (`gh repo create … --push` sets the upstream branch), turn on the pulls and pushes of the Git plugin : `setup_obsidian()` (`teach-me`) or `teach-vault init <vault>` (`teach-them`), then `obsidian vault="<name>" plugin:reload id=obsidian-git`. The same when a remote is removed.
 4. **On the phone**, suggest the same Git plugin, in Obsidian for Android or iOS. Its own documentation calls its mobile version unstable : only when the user reports trouble with it, present the free alternatives (a community plugin syncing through the GitHub API, such as *Hybrid Git Sync*, or a file sync app they already use). Never propose a paid service.
 
 ## Optional tools
