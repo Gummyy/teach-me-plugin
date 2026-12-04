@@ -38,15 +38,15 @@ To update after new commits : `/plugin marketplace update gummyy`.
 codex plugin marketplace add Gummyy/teach-me-plugin
 ```
 
-then, in Codex, open `/plugins` and install `teach-me` from the `gummyy` marketplace (or from the plugins page of the ChatGPT desktop app). Codex plugins can't ask for a setting : the first time, the model asks you for the folder of your vault and writes it into `~/.config/teach-me/config.json` (`{"vault": "/path/to/vault"}`), which you can also write yourself. The `teach-them` checks run as hooks only in the desktop app, once you trusted them : elsewhere, `teach-them` runs `teach-vault check` itself. To update : `codex plugin marketplace upgrade gummyy`.
+then, in Codex, open `/plugins` and install `teach-me` from the `gummyy` marketplace (or from the plugins page of the ChatGPT desktop app). Codex plugins can't ask for a setting : the first time, the model asks you for the folder of your vault and writes it into `~/.config/teach-me/config.json` (`{"vault": "/path/to/vault"}`), which you can also write yourself. The `teach-them` checks run as hooks once you trusted them (`/hooks` in Codex, which warns at startup when hooks wait for a review); since the model can't tell whether you did, `teach-them` also runs `teach-vault check` itself in Codex. To update : `codex plugin marketplace upgrade gummyy`.
 
-### Antigravity CLI
+### Antigravity (CLI and app)
 
 ```bash
 agy plugin install https://github.com/Gummyy/teach-me-plugin
 ```
 
-The plugin is installed disabled, until you give the folder of your vault : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACH_ME_VAULT`, and enable it. Antigravity's marketplaces are run by Google (`antigravity-plugins-official`, and `antigravity-plugins-partners` through a submission form) : until the plugin is listed there, install it from its GitHub URL as above. To update, install it again.
+The plugin is installed disabled, until you give the folder of your vault : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACH_ME_VAULT`, and enable it. The CLI and the Antigravity app share their plugins : install it once, use it in both. Antigravity's marketplaces are run by Google (`antigravity-plugins-official`, and `antigravity-plugins-partners` through a submission form) : until the plugin is listed there, install it from its GitHub URL as above. To update, install it again.
 
 ### OpenCode
 
@@ -88,6 +88,18 @@ Commit and push these files, then start a cloud session on the vault repository.
 
 > [!Note] On your own computer
 > When you open Claude Code **inside** the vault with the plugin installed, the skill and the server are loaded twice (plugin + vault). Decline the vault's `.mcp.json` server when Claude Code asks, or work from another folder.
+
+## OpenAI and Google desktop and browser apps
+
+| App | Works ? | How |
+| --- | --- | --- |
+| Codex in the ChatGPT desktop app | ✅ | the plugin, shared with the Codex CLI (on Windows, the app runs a native Codex, with `%USERPROFILE%\.codex` : install `uv` on Windows) |
+| Antigravity app | ✅ | the plugin, shared with the Antigravity CLI |
+| Codex cloud (chatgpt.com/codex) | ❓ untested | it reads the skills stored in a repository, but its docs say local MCP servers "may not be available" there, and plugins aren't loaded : without the server, `teach-me` can't save anything |
+| Antigravity remote agents (antigravity.google.com) | ❌ | they load none of your plugins, skills or local MCP servers |
+| ChatGPT and Gemini, on the web or on a phone | ❌ | they only connect to MCP servers hosted on the internet, and the vault is on your computer |
+
+Only the CLIs were tested, on Linux. The desktop apps load the same plugin, but on Windows they may run the `teach-them` hooks, written for bash, in PowerShell or cmd, where they would fail without a word : ask the agent to run `teach-vault check` at the end of the turn.
 
 ## License
 
