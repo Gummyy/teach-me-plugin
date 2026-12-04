@@ -39,8 +39,12 @@ def config_file() -> Path:
 
 
 def server(vault: Path) -> dict:
+    # "legacy" : OpenCode 2.4 picks the protocol itself, and fails with this server : with no value, it
+    # sees the 2026-07-28 protocol and then refuses its own initialize handshake ; with "2026-07-28",
+    # the connection closes. The `initialize` handshake of "legacy", which the server also speaks, works.
     return {
         "type": "local",
+        "protocol": "legacy",
         "command": ["uv", "run", "--quiet", "--frozen", "--project", (PLUGIN_ROOT / "teach-me-mcp").as_posix(), "teach-me-mcp"],
         "environment": {"TEACH_ME_VAULT": vault.as_posix()},
     }

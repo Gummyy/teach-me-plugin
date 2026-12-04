@@ -24,7 +24,7 @@ def test_creates_the_config(config_home, tmp_path):
     assert config["$schema"] == "https://opencode.ai/config.json"
     assert config["skills"] == [(SCRIPT.parents[1] / "skills").as_posix()]
     server = config["mcp"]["servers"]["teach-me"]
-    assert server["type"] == "local" and server["command"][0] == "uv" and server["command"][-1] == "teach-me-mcp"
+    assert server["type"] == "local" and server["protocol"] == "legacy" and server["command"][0] == "uv" and server["command"][-1] == "teach-me-mcp"
     assert (SCRIPT.parents[1] / "teach-me-mcp").as_posix() in server["command"]
     assert server["environment"] == {"TEACH_ME_VAULT": (tmp_path / "vault").resolve().as_posix()}
 
