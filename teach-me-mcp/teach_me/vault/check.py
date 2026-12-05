@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from pathlib import Path
+from typing import Iterable, Optional
 
 from teach_me import rules
 from teach_me.vault import markdown
@@ -96,9 +98,17 @@ def missing_sections(vault: Vault) -> list[str]:
     return errors
 
 
-def layout(vault: Vault) -> list[str]:
-    """Tables after a blank line, headings one level at a time, no title in bold (see `markdown.layout_issues`)."""
-    return [f"{note.relative}: {issue}" for note in vault.notes.values() for issue in markdown.layout_issues(note.body)]
+def layout(vault: Vault, notes: Optional[Iterable[Path]] = None) -> list[str]:
+    """Headings one level at a time, no title in bold, tables after a blank line (see `markdown.layout_issues`), in `notes`
+    (absolute paths), or in every note. A failure for the notes written in a turn, a warning for the others : the notes
+    written before these rules keep working, and get fixed when they are next edited."""
+    wanted = None if notes is None else {Path(path).resolve() for path in notes}
+    return [
+        f"{note.relative}: {issue}"
+        for note in sorted(vault.notes.values(), key=lambda n: n.relative)
+        if wanted is None or note.path.resolve() in wanted
+        for issue in markdown.layout_issues(note.body)
+    ]
 
 
 def note_errors(vault: Vault) -> list[str]:
@@ -144,7 +154,7 @@ def plan_warnings(vault: Vault) -> list[str]:
 
 
 def check(vault: Vault) -> list[str]:
-    return note_errors(vault) + broken_links(vault) + teacher_links(vault) + unevaluated_skills(vault) + missing_recalls(vault) + missing_sections(vault) + layout(vault)
+    return note_errors(vault) + broken_links(vault) + teacher_links(vault) + unevaluated_skills(vault) + missing_recalls(vault) + missing_sections(vault)
 
 
 def check_links(vault: Vault) -> list[str]:

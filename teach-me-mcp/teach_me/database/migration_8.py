@@ -5,14 +5,18 @@ projects and its exams (the report card, the quizzes and the graded deliverables
 sections at the end of the note to `### <date>` subsections of a "Previous sessions" section, before the student's
 "My notes", which becomes the last section. Home.md shows the activity, the courses and the projects.
 
-The bases are written again with their new views, and so are the views of Home.md and of the course notes.
+The bases are written again with their new views, and so are the views of Home.md and of the course notes. Every note of
+the tools gets back the blank line Obsidian needs before a table, outside the generated blocks. The other layout rules
+(headings one level at a time, no title in bold) can't be fixed without guessing : `save_class` warns about them in new classes.
 """
 
 from __future__ import annotations
 
 import re
 
+from teach_me import obsidian
 from teach_me.database import blocks, dashboards, migration_2, objects, vault
+from teach_me.vault import markdown
 
 _OLD_SESSION = re.compile(r"^## (\d{4}-\d{2}-\d{2} \d{2}:\d{2})[ \t]*$", re.MULTILINE)
 
@@ -54,5 +58,22 @@ def course_notes() -> list[str]:
     return changed
 
 
+def tables() -> list[str]:
+    root = vault.vault_path()
+    paths = [path for folder in ("users", "projects", "skills", "courses") for path in sorted((root / folder).rglob("*.md"))]
+    if dashboards.home_file().is_file():
+        paths.append(dashboards.home_file())
+    changed = []
+    for document in vault.read_all(paths):
+        if document.metadata.get("type") not in obsidian.TYPES:
+            continue  # a note of the student : left as it is
+        body = markdown.blank_line_before_tables(document.body)
+        if body != document.body:
+            document.body = body
+            vault.write(document)
+            changed.append(f"{vault.relative(document.path)} : blank line before a table")
+    return changed
+
+
 def run() -> list[str]:
-    return migration_2.views() + course_notes()
+    return migration_2.views() + course_notes() + tables()

@@ -115,7 +115,15 @@ def unlink(value: Any) -> str:
 
 TABLE_SEPARATOR = re.compile(r"^\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$")
 ATX_HEADING = re.compile(r"^(#{1,6})[ \t]+\S")
-BOLD_LINE = re.compile(r"^(\*\*|__)[^*_\n]+\1[ \t]*:?[ \t]*$")
+BOLD_LINE = re.compile(r"^(\*\*|__)(?![^*_\n]*:[ \t]*\1)[^*_\n]+\1[ \t]*$")
+"""A line of bold text alone, but not a label ending with a colon (`**Your answer :**`), which introduces what follows."""
+GENERATED_BLOCK = re.compile(r"(^%%[^\n]*\bstart\b[^\n]*%%[ \t]*\n)(.*?)(^%%[^\n]*\bend\b[^\n]*%%[ \t]*$)", re.MULTILINE | re.DOTALL)
+"""A block the tools generate, between `%% <name> start %%` (or `:start`) and its end comment : its content is theirs."""
+
+
+def _blank_generated(text: str) -> str:
+    """The text with the content of the generated blocks (not their comments) replaced by spaces, keeping its lines."""
+    return GENERATED_BLOCK.sub(lambda m: m.group(1) + re.sub(r"[^\n]", " ", m.group(2)) + m.group(3), text)
 
 
 def _table_starts(lines: list[str]) -> list[int]:
@@ -129,9 +137,9 @@ def _table_starts(lines: list[str]) -> list[int]:
 
 def blank_line_before_tables(text: str) -> str:
     """The text with a blank line before each table that has none : Obsidian renders a table only after a blank line, even
-    after a comment. Code is left as it is."""
+    after a comment. Code and the content of the generated blocks are left as they are."""
     lines = text.split("\n")
-    blanked = _blank_code(text).split("\n")
+    blanked = _blank_generated(_blank_code(text)).split("\n")
     for index in reversed(_table_starts(blanked)):
         if index and blanked[index - 1].strip():
             lines.insert(index, "")
@@ -143,9 +151,11 @@ def layout_issues(body: str) -> list[str]:
     - a table without a blank line before it doesn't render;
     - a heading more than one level below the one before it (a `###` with no `##` above) : headings go down one level at a time,
       from `#` (or `##`, under the title of the note) to `######`;
-    - a line of bold text alone, used as a title : a title is a heading, bold is for words inside the text."""
+    - a line of bold text alone, used as a title : a title is a heading, bold is for words inside the text, or a label
+      ending with a colon (`**Your answer :**`) that introduces what follows.
+    Code and the content of the generated blocks are left out : the tools write them."""
     issues = []
-    lines = _blank_code(body).split("\n")
+    lines = _blank_generated(_blank_code(body)).split("\n")
     for index in _table_starts(lines):
         if index and lines[index - 1].strip():
             issues.append(f"line {index + 1} : a table needs a blank line before it, even after a comment")

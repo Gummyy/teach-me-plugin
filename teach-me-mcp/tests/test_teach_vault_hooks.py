@@ -34,7 +34,8 @@ def stop(active=False) -> tuple[int, str, str]:
 
 def pending(tmp_path) -> list[str]:
     file = tmp_path / "data" / "teach-them" / "pending-s1.txt"
-    return file.read_text().split() if file.exists() else []
+    lines = file.read_text().splitlines() if file.exists() else []
+    return [line for line in lines if line.strip() and not line.startswith("note\t")]  # the vaults ; the notes written are tested apart
 
 
 def test_record_ignores_files_outside_a_teach_them_vault(vault, tmp_path):
@@ -153,3 +154,14 @@ def test_antigravity_stop_continues_once_on_a_failure_then_reports_it(vault, tmp
 
 def test_antigravity_stop_without_edits_answers_an_empty_object(vault):
     assert antigravity_stop() == (0, {})
+
+
+def test_stop_checks_the_layout_of_the_notes_written_in_the_turn_only(vault, tmp_path):
+    edit(vault, "skills/skill-select.md", "\n---\n", "\n---\n\n**An old title in bold**\n\n", )
+    edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\n### Too deep\n\nThe sizes :\n| a | b |\n| --- | --- |")
+    record(vault / "courses/sql/classes/class-joins.md")
+    code, out, err = stop()
+    assert code == 2 and "class-joins.md: line" in err and "a heading ### comes under a heading #" in err
+    assert "skill-select.md" not in err  # written before : a warning of teach-vault check, not a failure of the turn
+    assert "The sizes :\n\n| a | b |" in (vault / "courses/sql/classes/class-joins.md").read_text(encoding="utf-8")
+    assert "a table needs a blank line" not in err  # put back by the hook

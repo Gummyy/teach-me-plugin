@@ -51,3 +51,20 @@ def css_class_warnings(vault: Vault) -> list[str]:
         if missing:
             warnings.append(f"{note.relative}: its `cssclasses` lack {', '.join(missing)} : add them, so that the teach-me snippet styles the note")
     return warnings
+
+
+def blank_lines_before_tables(vault: Vault) -> list[str]:
+    """Puts back the blank line Obsidian needs before a table, in every note. Returns the notes changed, relative to the vault."""
+    changed = []
+    for note in vault.notes.values():
+        if note.error:
+            continue
+        raw, body = markdown.split_frontmatter(note.text)
+        fixed = markdown.blank_line_before_tables(body)
+        if fixed == body:
+            continue
+        text = note.text[: len(note.text) - len(body)] + fixed
+        note.path.write_text(text, encoding="utf-8", newline="\n")
+        note.text, note.body = text, markdown.split_frontmatter(text)[1]
+        changed.append(note.relative)
+    return sorted(changed)

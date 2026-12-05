@@ -14,9 +14,9 @@ Read this when the session has no skill about Obsidian markdown : it is the synt
 
 ## Headings
 
-- A title is a heading, never a line of bold text. Bold is for a few words inside a sentence, or an inline label at the start of a paragraph (`**Pitfall :** ...`).
+- A title is a heading, never a line of bold text. Bold is for a few words inside a sentence, or a label ending with a colon that introduces what follows (`**Pitfall :** ...`, `**Your answer :**`).
 - Headings go down one level at a time : `#` the title of the note, `##` its sections, `###` their subsections, and so on. Never a `###` without a `##` above it : Obsidian's outline, the links to a heading and the colours of the notes follow this order.
-- The `teach-me` tools put back a missing blank line before a table, and warn about a heading that skips a level or a title in bold ; `teach-vault check` reports all three.
+- The `teach-me` tools put back a missing blank line before a table, and warn about a heading that skips a level or a title in bold. In `teach-them`, `teach-vault plan` (and the end of each turn) puts back the blank lines before the tables ; the headings and the titles in bold fail the check of the turn for the notes written in it, and are warnings of `teach-vault check` for the others, fixed when they are next edited.
 
 ## Callouts
 

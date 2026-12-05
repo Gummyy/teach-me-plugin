@@ -29,6 +29,8 @@ PATH_KEYS = {"file_path", "filePath", "path", "Path", "file", "target_file", "ta
 """Keys of a tool's arguments that hold the path of the edited file, across agents (Antigravity : `Path`)."""
 PATCH_FILE = re.compile(r"^\*\*\* (?:Add|Update) File: (.+?)\s*$|^\*\*\* Move to: (.+?)\s*$", re.MULTILINE)
 """The files an `apply_patch` (Codex) writes."""
+NOTE_PREFIX = "note\t"
+"""A line of the pending file naming a note written in the turn, the other lines being the vaults to check."""
 MAX_LINES = 40
 """Failures printed at most, so that a broken vault doesn't flood the model."""
 
@@ -113,21 +115,29 @@ def _record(event: dict) -> None:
         if not target.is_absolute():
             target = Path(_cwd(event)) / target
         vault = find_vault(target)
-        if vault is None or str(vault) in pending:
+        if vault is None:
             continue
-        pending.append(str(vault))
-        file.parent.mkdir(parents=True, exist_ok=True)
-        with file.open("a", encoding="utf-8") as out:
-            out.write(f"{vault}\n")
+        for line in (str(vault), f"{NOTE_PREFIX}{target}"):  # the vault to check, and the note written in this turn
+            if line in pending:
+                continue
+            pending.append(line)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            with file.open("a", encoding="utf-8") as out:
+                out.write(f"{line}\n")
 
 
-def _failures(vault_path: Path) -> list[str]:
+def _failures(vault_path: Path, notes: list[Path]) -> list[str]:
+    """Rebuilds the plan and the blank lines before the tables, then checks the vault, and the layout of the notes written
+    in the turn : the notes written before keep their layout until they are next edited."""
     from teach_me.vault import plan
-    from teach_me.vault.check import check
+    from teach_me.vault.check import check, layout
     from teach_me.vault.notes import Vault
+    from teach_me.vault.style import blank_lines_before_tables
 
     plan.write(plan.rebuild(Vault(vault_path)))
-    return check(Vault(vault_path))
+    blank_lines_before_tables(Vault(vault_path))
+    vault = Vault(vault_path)
+    return check(vault) + layout(vault, notes)
 
 
 def stop(stdin: TextIO = sys.stdin, stdout: TextIO = sys.stdout, stderr: TextIO = sys.stderr, agent: str = "claude") -> int:
@@ -153,14 +163,16 @@ def _stop(event: dict, stdout: TextIO, stderr: TextIO, antigravity: bool, answer
     file = _pending_file(_session(event))
     if file is None:
         return 0
-    vaults = [Path(line) for line in _pending(file)]
+    lines = _pending(file)
+    vaults = [Path(line) for line in lines if not line.startswith(NOTE_PREFIX)]
+    notes = [Path(line.removeprefix(NOTE_PREFIX)) for line in lines if line.startswith(NOTE_PREFIX)]
     if not vaults:
         return 0
     report = []
     for vault in vaults:
         if not vault.is_dir():
             continue
-        failures = _failures(vault)
+        failures = _failures(vault, notes)
         if failures:
             shown = failures[:MAX_LINES] + ([f"... and {len(failures) - MAX_LINES} more"] if len(failures) > MAX_LINES else [])
             report.append(f"teach-vault check {vault} : {len(failures)} failure(s)\n" + "\n".join(f"- {line}" for line in shown))

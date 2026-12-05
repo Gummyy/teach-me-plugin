@@ -300,12 +300,14 @@ def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(
     assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "courses/sql/course-sql.md"
 
 
-def test_check_reports_the_layout_that_obsidian_breaks(vault, capsys):
-    edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\n%% a comment %%\n| a | b |\n| --- | --- |\n\n### Content")
+def test_check_warns_about_the_layout_and_plan_puts_the_tables_right(vault, capsys):
+    edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\n%% a comment %%\n| a | b |\n| --- | --- |\n\n### Content\n\n**A title in bold**\n")
     code, out = check(vault, capsys)
-    assert code == 1
-    assert "class-joins.md: line" in out and "a table needs a blank line before it" in out
-    assert "a heading ### comes under a heading #" in out
+    assert code == 0  # written before the turn that checks it : warnings, fixed when the note is next edited
+    assert "warning: courses/sql/classes/class-joins.md: line" in out and "a table needs a blank line before it" in out
+    assert "a heading ### comes under a heading #" in out and "**A title in bold** is a title in bold" in out
+    assert main(["plan", str(vault)]) == 0
+    assert "%% a comment %%\n\n| a | b |" in (vault / "courses/sql/classes/class-joins.md").read_text(encoding="utf-8")
 
 
 def test_the_generated_blocks_leave_a_blank_line_before_their_tables():

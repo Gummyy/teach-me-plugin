@@ -37,16 +37,19 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
     if check_only:
         return 1 if any(r.changed for r in results) else 0
     plan.write(results)
-    from teach_me.vault.style import add_css_classes
+    from teach_me.vault.style import add_css_classes, blank_lines_before_tables
 
     styled = add_css_classes(Vault(vault_path))
     if styled:
         print(f"cssclasses added to {len(styled)} note(s) : {', '.join(styled)}")
+    tables = blank_lines_before_tables(Vault(vault_path))
+    if tables:
+        print(f"blank line put back before a table in {len(tables)} note(s) : {', '.join(tables)}")
     return 0
 
 
 def run_check(vault_path: Path) -> int:
-    from teach_me.vault.check import check, plan_warnings, postponed
+    from teach_me.vault.check import check, layout, plan_warnings, postponed
     from teach_me.vault.notes import Vault
 
     vault = Vault(vault_path)
@@ -57,7 +60,7 @@ def run_check(vault_path: Path) -> int:
         print(f"{exam}: expected outcome or correction postponed (> [!todo])")
     from teach_me.vault.style import css_class_warnings
 
-    warnings = plan_warnings(vault) + css_class_warnings(vault)
+    warnings = plan_warnings(vault) + css_class_warnings(vault) + layout(vault)
     for warning in warnings:
         print(f"warning: {warning}")
     print(f"{len(vault.notes)} notes checked, {len(errors)} failure(s), {len(warnings)} warning(s).")
