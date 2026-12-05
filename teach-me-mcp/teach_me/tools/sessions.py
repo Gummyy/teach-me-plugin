@@ -10,6 +10,7 @@ from teach_me.tools.courses import get_course_state, list_courses
 from teach_me.tools.look import obsidian_state
 from teach_me.tools.schemas import ClassStatus
 from teach_me.tools.users import Interface, INTERFACES, get_user, list_users
+from teach_me.vault import markdown
 
 
 OFFER_OBSIDIAN = (
@@ -124,15 +125,17 @@ def save_class(course: str, title: str, summary: str, content: str, planned: Opt
         planned (Optional[str]): The slug of the class step of the plan this class is, from get_course_state's `plan.next_steps`. Leave it out only for a class the plan didn't foresee : it is then added to the plan, with a warning. Defaults to None.
 
     Returns:
-        dict: {"slug", "path", "warnings"} : the slug of the class, its path relative to the vault, and the warnings (e.g. a class outside the plan)
+        dict: {"slug", "path", "warnings"} : the slug of the class, its path relative to the vault, and the warnings (e.g. a class outside the plan,
+            a heading that skips a level or a title in bold : fix them with save_class again). A table gets the blank line it needs before it.
     """
     if not (title or "").strip():
         raise ToolError("The class needs a non empty `title`.")
     if not (content or "").strip():
         raise ToolError("The class `content` is empty : send the class itself, in markdown.")
     vault.check_links(content, "content")
+    content = markdown.blank_line_before_tables(content)
     course_document = objects.get_course(course)
-    warnings = []
+    warnings = [f"The content, {issue}" for issue in markdown.layout_issues(content)]
     if planned is not None:
         step = plans.planned_step(course_document, planned, "class")
     else:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from teach_me.vault import markdown
+from teach_me.vault import markdown, plan
 from teach_me.vault.cli import main
 from teach_me.vault.notes import find_vault
 
@@ -298,3 +298,17 @@ def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(
     assert json.loads((settings / "core-plugins.json").read_text())["slides"] is False  # the student profile, not the teacher's
     assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-plum"]
     assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "courses/sql/course-sql.md"
+
+
+def test_check_reports_the_layout_that_obsidian_breaks(vault, capsys):
+    edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\n%% a comment %%\n| a | b |\n| --- | --- |\n\n### Content")
+    code, out = check(vault, capsys)
+    assert code == 1
+    assert "class-joins.md: line" in out and "a table needs a blank line before it" in out
+    assert "a heading ### comes under a heading #" in out
+
+
+def test_the_generated_blocks_leave_a_blank_line_before_their_tables():
+    text, found = plan.replace_block("%% plan:start %%\nold\n%% plan:end %%", "plan", "| a |\n| --- |\n")
+    assert found and text == "%% plan:start %%\n\n| a |\n| --- |\n\n%% plan:end %%"
+    assert markdown.layout_issues(text) == []

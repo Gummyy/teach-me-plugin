@@ -84,11 +84,13 @@ def render(vault: Vault, course: Note) -> dict[str, str]:
 
 
 def replace_block(text: str, name: str, content: str) -> tuple[str, bool]:
-    """Replaces the content of a generated block. Returns the new text, and whether the block exists."""
+    """Replaces the content of a generated block. Returns the new text, and whether the block exists.
+
+    The content stands between two blank lines : Obsidian renders a table only after a blank line, even after a comment."""
     pattern = re.compile(rf"(^%% {name}:start %%[ \t]*\n).*?(^%% {name}:end %%)", re.DOTALL | re.MULTILINE)
     if not pattern.search(text):
         return text, False
-    return pattern.sub(lambda m: m.group(1) + content + "\n" + m.group(2), text, count=1), True
+    return pattern.sub(lambda m: m.group(1) + "\n" + content.strip("\n") + "\n\n" + m.group(2), text, count=1), True
 
 
 @dataclass

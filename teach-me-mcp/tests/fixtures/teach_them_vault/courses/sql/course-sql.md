@@ -21,6 +21,7 @@ cssclasses:
 ## Skills
 
 %% skills:start %%
+
 ### 1 · Simple queries
 
 | Skill | Taught in | Evaluated in |
@@ -32,11 +33,13 @@ cssclasses:
 | Skill | Taught in | Evaluated in |
 | --- | --- | --- |
 | [[skill-joins\|Join two tables]] | [[class-joins\|Joins]] (day 2) | [[presentation-final\|Final presentation]] (day 3) |
+
 %% skills:end %%
 
 ## Plan
 
 %% plan:start %%
+
 | Day | Half day | Step | Type | Duration | Description | Skills | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | morning | [[class-select\|SELECT in a nutshell]] | 📖 class | 40 | SELECT, FROM and WHERE. | [[skill-select\|Write a SELECT query]] | chosen |
@@ -44,14 +47,17 @@ cssclasses:
 | 2 | morning | [[class-joins\|Joins]] | 📖 class | 35 | Inner and outer joins. | [[skill-joins\|Join two tables]] | chosen |
 | 2 | afternoon | [[autonomy-first-queries\|First queries]] | 🧭 autonomy | 180 | The teams write the queries of their bookshop. | [[skill-select\|Write a SELECT query]] | chosen |
 | 3 | day | [[presentation-final\|Final presentation]] | 🎤 presentation | 180 | Each team presents its bookshop. | [[skill-joins\|Join two tables]], [[skill-select\|Write a SELECT query]] | chosen |
+
 %% plan:end %%
 
 ## Extra activities
 
 %% extras:start %%
+
 | Day | Half day | Step | Type | Duration | Description | Skills | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2 | morning | [[activity-joins-kata\|Joins kata]] | 🤸 activity | 30 | Pairs write joins against the clock. | [[skill-joins\|Join two tables]] | proposed |
+
 %% extras:end %%
 
 ## Helpers

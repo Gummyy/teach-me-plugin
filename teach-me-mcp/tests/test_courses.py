@@ -209,3 +209,12 @@ def test_every_note_has_a_type(course, vault):
     assert types["courses/computer-vision/course-computer-vision.md"] == "course"
     assert types["courses/computer-vision/classes/class-kernels.md"] == "class"
     assert vault_io.read(vault / "courses/computer-vision/classes/class-kernels.md").metadata["course"] == "[[course-computer-vision]]"
+
+
+def test_save_class_puts_a_blank_line_before_a_table_and_warns_about_the_headings(course, vault):
+    content = "# Kernels\n\n### Too deep\n\n**A bold title**\n\nThe sizes :\n| Kernel | Size |\n| --- | --- |\n| blur | 3 |\n\n```\nkeep\n| a |\n| --- |\n```"
+    result = save_class(course, "Kernels", "", content, planned="convolution")
+    body = vault_io.read(vault / result["path"]).body
+    assert "The sizes :\n\n| Kernel | Size |" in body and "keep\n| a |" in body
+    warnings = " ".join(result["warnings"])
+    assert "a heading ### comes under a heading #" in warnings and "**A bold title** is a title in bold" in warnings

@@ -96,6 +96,11 @@ def missing_sections(vault: Vault) -> list[str]:
     return errors
 
 
+def layout(vault: Vault) -> list[str]:
+    """Tables after a blank line, headings one level at a time, no title in bold (see `markdown.layout_issues`)."""
+    return [f"{note.relative}: {issue}" for note in vault.notes.values() for issue in markdown.layout_issues(note.body)]
+
+
 def note_errors(vault: Vault) -> list[str]:
     errors = [f"{note.relative}: {note.error}" for note in vault.notes.values() if note.error]
     errors += [f"{path}: same file name as another note, Obsidian can't tell them apart" for path in vault.duplicates]
@@ -139,7 +144,7 @@ def plan_warnings(vault: Vault) -> list[str]:
 
 
 def check(vault: Vault) -> list[str]:
-    return note_errors(vault) + broken_links(vault) + teacher_links(vault) + unevaluated_skills(vault) + missing_recalls(vault) + missing_sections(vault)
+    return note_errors(vault) + broken_links(vault) + teacher_links(vault) + unevaluated_skills(vault) + missing_recalls(vault) + missing_sections(vault) + layout(vault)
 
 
 def check_links(vault: Vault) -> list[str]:

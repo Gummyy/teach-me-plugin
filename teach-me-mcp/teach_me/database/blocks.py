@@ -41,8 +41,9 @@ def _markers(name: str) -> re.Pattern:
 
 
 def render(name: str, content: str) -> str:
+    """The block, its content between two blank lines : Obsidian renders a table only after a blank line, even after a comment."""
     content = content.strip("\n")
-    return f"%% teach-me:{name} start %%\n{content}\n%% teach-me:{name} end {_hash(content)} %%"
+    return f"%% teach-me:{name} start %%\n\n{content}\n\n%% teach-me:{name} end {_hash(content)} %%"
 
 
 def content(body: str, name: str) -> Optional[str]:

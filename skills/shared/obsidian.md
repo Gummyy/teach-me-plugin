@@ -12,6 +12,12 @@ Read this when the session has no skill about Obsidian markdown : it is the synt
 - Link only notes that exist : the `teach-me` tools refuse a broken link, `teach-vault check` reports one.
 - In `teach-me`, link the skills a class teaches (`[[skill-convolution|convolution]]`) and the earlier classes it builds on : the student follows the links from one note to the next.
 
+## Headings
+
+- A title is a heading, never a line of bold text. Bold is for a few words inside a sentence, or an inline label at the start of a paragraph (`**Pitfall :** ...`).
+- Headings go down one level at a time : `#` the title of the note, `##` its sections, `###` their subsections, and so on. Never a `###` without a `##` above it : Obsidian's outline, the links to a heading and the colours of the notes follow this order.
+- The `teach-me` tools put back a missing blank line before a table, and warn about a heading that skips a level or a title in bold ; `teach-vault check` reports all three.
+
 ## Callouts
 
 ```markdown
@@ -26,7 +32,7 @@ Types : `note`, `info`, `tip`, `success`, `question`, `warning`, `failure`, `dan
 - Math : `$x^2$` inline, `$$ ... $$` on their own lines for a block.
 - Highlight : `==text==`. Comment, hidden in reading view : `%% text %%`.
 - Mermaid : a ` ```mermaid ` block renders in Obsidian (see [the mermaid guide](mermaid.md)).
-- A blank line before and after headings, lists, tables, code blocks and callouts.
+- A blank line before and after headings, lists, tables, code blocks and callouts. A table needs it even after a comment line (`%% ... %%`) : without it, Obsidian shows the table as plain text.
 - Properties (the YAML frontmatter) hold flat values only : texts, numbers, dates, lists of texts or links. In `teach-me`, the tools write them : never write a frontmatter in the content you send them.
 
 ## What the tools generate in `teach-me`

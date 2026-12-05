@@ -111,3 +111,55 @@ def unlink(value: Any) -> str:
     if text.startswith("[[") and text.endswith("]]"):
         return parse_link(text[2:-2])[0]
     return text
+
+
+TABLE_SEPARATOR = re.compile(r"^\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$")
+ATX_HEADING = re.compile(r"^(#{1,6})[ \t]+\S")
+BOLD_LINE = re.compile(r"^(\*\*|__)[^*_\n]+\1[ \t]*:?[ \t]*$")
+
+
+def _table_starts(lines: list[str]) -> list[int]:
+    """The indexes of the lines that start a table : a row followed by its `| --- |` separator."""
+    return [
+        index
+        for index in range(len(lines) - 1)
+        if lines[index].lstrip().startswith("|") and TABLE_SEPARATOR.match(lines[index + 1].strip()) and not (index and lines[index - 1].lstrip().startswith("|"))
+    ]
+
+
+def blank_line_before_tables(text: str) -> str:
+    """The text with a blank line before each table that has none : Obsidian renders a table only after a blank line, even
+    after a comment. Code is left as it is."""
+    lines = text.split("\n")
+    blanked = _blank_code(text).split("\n")
+    for index in reversed(_table_starts(blanked)):
+        if index and blanked[index - 1].strip():
+            lines.insert(index, "")
+    return "\n".join(lines)
+
+
+def layout_issues(body: str) -> list[str]:
+    """What breaks the layout of a note in Obsidian, or its outline :
+    - a table without a blank line before it doesn't render;
+    - a heading more than one level below the one before it (a `###` with no `##` above) : headings go down one level at a time,
+      from `#` (or `##`, under the title of the note) to `######`;
+    - a line of bold text alone, used as a title : a title is a heading, bold is for words inside the text."""
+    issues = []
+    lines = _blank_code(body).split("\n")
+    for index in _table_starts(lines):
+        if index and lines[index - 1].strip():
+            issues.append(f"line {index + 1} : a table needs a blank line before it, even after a comment")
+    previous = 1  # the title of the note, shown by Obsidian above its body
+    for number, line in enumerate(lines, start=1):
+        heading = ATX_HEADING.match(line)
+        if heading:
+            level = len(heading.group(1))
+            if level > previous + 1:
+                issues.append(f"line {number} : a heading {'#' * level} comes under a heading {'#' * previous} : go down one level at a time")
+            previous = level
+        elif BOLD_LINE.match(line.strip()) and not line.startswith((" ", "\t", ">", "- ", "* ", "+ ")):
+            before = lines[number - 2].strip() if number > 1 else ""
+            after = lines[number].strip() if number < len(lines) else ""
+            if not before and not after:
+                issues.append(f"line {number} : {line.strip()} is a title in bold : make it a heading")
+    return issues
