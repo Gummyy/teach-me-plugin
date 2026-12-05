@@ -188,30 +188,32 @@ def blank_line_before_tables(text: str) -> str:
     return "\n".join(lines)
 
 
-def layout_issues(body: str) -> list[str]:
+def layout_issues(body: str, first_line: int = 1) -> list[str]:
     """What breaks the layout of a note in Obsidian, or its outline :
     - a table without a blank line before it doesn't render;
     - a heading more than one level below the one before it (a `###` with no `##` above) : headings go down one level at a time,
       from `#` (or `##`, under the title of the note) to `######`;
     - a line of bold text alone, used as a title : a title is a heading, bold is for words inside the text, or a label
       ending with a colon (`**Your answer :**`) that introduces what follows.
-    Code and the content of the generated blocks are left out : the tools write them."""
+    Code and the content of the generated blocks are left out : the tools write them. `first_line` is the number of the
+    first line of `body` in its file, so that the line numbers are those of the file."""
+    shift = first_line - 1
     issues = []
     lines = _blank_generated(_blank_code(body)).split("\n")
     for index in _table_starts(lines):
         if index and lines[index - 1].strip():
-            issues.append(f"line {index + 1} : a table needs a blank line before it, even after a comment")
+            issues.append(f"line {index + 1 + shift} : a table needs a blank line before it, even after a comment")
     previous = 1  # the title of the note, shown by Obsidian above its body
     for number, line in enumerate(lines, start=1):
         heading = ATX_HEADING.match(line)
         if heading:
             level = len(heading.group(1))
             if level > previous + 1:
-                issues.append(f"line {number} : a heading {'#' * level} comes under a heading {'#' * previous} : go down one level at a time")
+                issues.append(f"line {number + shift} : a heading {'#' * level} comes under a heading {'#' * previous} : go down one level at a time")
             previous = level
         elif BOLD_LINE.match(line.strip()) and not line.startswith((" ", "\t", ">", "- ", "* ", "+ ")):
             before = lines[number - 2].strip() if number > 1 else ""
             after = lines[number].strip() if number < len(lines) else ""
             if not before and not after:
-                issues.append(f"line {number} : {line.strip()} is a title in bold : make it a heading")
+                issues.append(f"line {number + shift} : {line.strip()} is a title in bold : make it a heading")
     return issues

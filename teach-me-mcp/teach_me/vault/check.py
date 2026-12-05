@@ -117,7 +117,7 @@ def layout(vault: Vault, notes: Optional[Iterable[Path]] = None) -> list[str]:
         f"{note.relative}: {issue}"
         for note in sorted(vault.notes.values(), key=lambda n: n.relative)
         if wanted is None or note.path.resolve() in wanted
-        for issue in markdown.layout_issues(note.body)
+        for issue in markdown.layout_issues(note.body, note.first_body_line)
     ]
 
 

@@ -111,6 +111,13 @@ def test_plan_leaves_out_a_missing_block(vault, capsys):
     assert "no '%% extras:start %%'" in capsys.readouterr().out
 
 
+def test_plan_reports_a_note_it_cannot_read(vault, capsys):
+    edit(vault, "courses/sql/classes/class-joins.md", 'description: "Inner and outer joins."', "description: Joins : inner and outer.")
+    assert main(["plan", str(vault)]) == 1
+    out = capsys.readouterr().out
+    assert "courses/sql/classes/class-joins.md: invalid YAML frontmatter" in out and "left out of the tables" in out
+
+
 def test_dropped_steps_leave_the_plan(vault):
     edit(vault, "courses/sql/classes/class-joins.md", "status: chosen", "status: dropped")
     main(["plan", str(vault)])
@@ -336,7 +343,9 @@ def test_check_warns_about_the_layout_and_plan_puts_the_tables_right(vault, caps
     edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\n%% a comment %%\n| a | b |\n| --- | --- |\n\n### Content\n\n**A title in bold**\n")
     code, out = check(vault, capsys)
     assert code == 0  # written before the turn that checks it : warnings, fixed when the note is next edited
+    line = (vault / "courses/sql/classes/class-joins.md").read_text(encoding="utf-8").split("\n").index("**A title in bold**") + 1
     assert "warning: courses/sql/classes/class-joins.md: line" in out and "a table needs a blank line before it" in out
+    assert f"line {line} : **A title in bold**" in out  # the line of the file, frontmatter included
     assert "a heading ### comes under a heading #" in out and "**A title in bold** is a title in bold" in out
     assert main(["plan", str(vault)]) == 0
     assert "%% a comment %%\n\n| a | b |" in (vault / "courses/sql/classes/class-joins.md").read_text(encoding="utf-8")

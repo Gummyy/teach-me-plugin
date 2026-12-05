@@ -25,6 +25,9 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
     if not vault.courses():
         print(f"{vault.root}: no note with `type: course`", file=sys.stderr)
         return 1
+    broken = sorted(note.relative for note in vault.notes.values() if note.error)
+    for name in broken:
+        print(f"{name}: {vault.notes[Path(name).stem].error} : left out of the tables until it is fixed")
     results = plan.rebuild(vault)
     for result in results:
         name = result.course.relative
@@ -35,7 +38,7 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
         else:
             print(f"{name}: {'rebuilt' if result.changed else 'already up to date'}")
     if check_only:
-        return 1 if any(r.changed for r in results) else 0
+        return 1 if broken or any(r.changed for r in results) else 0
     plan.write(results)
     from teach_me.vault.style import add_css_classes, blank_lines_before_tables
 
@@ -45,7 +48,7 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
     tables = blank_lines_before_tables(Vault(vault_path))
     if tables:
         print(f"blank line put back before a table in {len(tables)} note(s) : {', '.join(tables)}")
-    return 0
+    return 1 if broken else 0
 
 
 def run_check(vault_path: Path) -> int:
