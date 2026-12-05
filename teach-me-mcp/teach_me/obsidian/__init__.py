@@ -233,13 +233,32 @@ APP = {
     ],
 }
 
+def _key(*keys: str) -> list[dict]:
+    """One shortcut : the modifiers, then the key."""
+    return [{"modifiers": list(keys[:-1]), "key": keys[-1]}]
+
+
 HOTKEYS = {
-    "homepage:open-homepage": [{"modifiers": ["Mod", "Shift"], "key": "H"}],
-    "app:toggle-right-sidebar": [{"modifiers": ["Mod", "Shift"], "key": "G"}],
-    "properties:open-local": [{"modifiers": ["Mod", "Shift"], "key": "I"}],
+    "homepage:open-homepage": _key("Mod", "Shift", "H"),
+    "app:toggle-right-sidebar": _key("Mod", "Shift", "G"),
+    "properties:open-local": _key("Mod", "Shift", "I"),
+    "editor:toggle-source": _key("Mod", "/"),
+    "editor:swap-line-up": _key("Alt", "ArrowUp"),
+    "editor:swap-line-down": _key("Alt", "ArrowDown"),
+    "workspace:split-vertical": _key("Mod", "\\"),
+    "editor:focus-left": _key("Mod", "1"),
+    "editor:focus-right": _key("Mod", "2"),
 }
 """Shortcuts free in a new vault : Home, the right sidebar (on top of it, the local graph of the note, in the colours of the
-scheme : its skills, its course), and its properties."""
+scheme : its skills, its course), and its properties ; the source of the note (its markdown, unrendered) ; a line moved up
+or down ; the note split in two side by side, and the focus on the left or the right one. Obsidian's own already give the
+command palette (Mod+P), the quick switcher (Mod+O), the settings (Mod+,) and the reading view (Mod+E)."""
+FREED_HOTKEYS: dict[str, tuple[str, ...]] = {
+    "editor:toggle-source": ("editor:toggle-comments",),
+    "editor:focus-left": ("workspace:goto-tab-1",),
+    "editor:focus-right": ("workspace:goto-tab-2",),
+}
+"""The commands of Obsidian that give their default shortcut up to a command of HOTKEYS, when that command has it."""
 FORMER_HOTKEYS = {"graph:open-local": [{"modifiers": ["Mod", "Shift"], "key": "G"}]}
 """Shortcuts of an earlier version, replaced when the user didn't change them : a local graph opened by `graph:open-local`
 has no colour groups, as Obsidian keeps none for the local graph but those of an open view."""
@@ -247,10 +266,27 @@ TEACHER_HOTKEYS = {**HOTKEYS, "slides:start": [{"modifiers": ["Mod", "Shift"], "
 
 GIT_PLUGIN = "obsidian-git"
 HOMEPAGE_PLUGIN = "homepage"
+EDITOR_SHORTCUTS_PLUGIN = "obsidian-editor-shortcuts"
 SPACED_REPETITION_PLUGIN = "obsidian-spaced-repetition"
-COMMUNITY_PLUGINS = (GIT_PLUGIN, HOMEPAGE_PLUGIN, SPACED_REPETITION_PLUGIN)
+COMMUNITY_PLUGINS = (GIT_PLUGIN, HOMEPAGE_PLUGIN, EDITOR_SHORTCUTS_PLUGIN, SPACED_REPETITION_PLUGIN)
 """The community plugins the setup proposes, installed with the Obsidian command line : `apply` writes the settings of the
-first two once they are installed (installing a plugin sets an earlier data.json aside, as data.json.bak)."""
+first two once they are installed (installing a plugin sets an earlier data.json aside, as data.json.bak), and the
+hotkeys of the third."""
+
+EDITOR_SHORTCUTS_HOTKEYS = {
+    f"{EDITOR_SHORTCUTS_PLUGIN}:goToPrevHeading": _key("Mod", "Shift", "ArrowUp"),
+    f"{EDITOR_SHORTCUTS_PLUGIN}:goToNextHeading": _key("Mod", "Shift", "ArrowDown"),
+}
+"""The shortcuts of Code Editor Shortcuts that have none by default : the previous and the next heading. Its own defaults
+are those of VS Code : a line copied up or down (Alt+Shift+↑/↓), deleted (Mod+Shift+K) or selected (Mod+L), the word
+selected then its next occurrence (Mod+D), every occurrence (Mod+Shift+L), a line inserted above (Mod+Shift+Enter)."""
+EDITOR_SHORTCUTS_FREED = {
+    f"{EDITOR_SHORTCUTS_PLUGIN}:selectWordOrNextOccurrence": ("editor:delete-paragraph",),
+    f"{EDITOR_SHORTCUTS_PLUGIN}:selectLine": ("editor:toggle-checklist-status",),
+    "editor:open-link-in-new-leaf": (f"{EDITOR_SHORTCUTS_PLUGIN}:insertLineBelow",),
+}
+"""Where its defaults and Obsidian's clash : Mod+D and Mod+L go to the plugin (Obsidian deletes the paragraph, and toggles
+a checkbox, also on the toolbar of the phone), Mod+Enter stays Obsidian's (the link under the cursor, in a new tab)."""
 
 GIT = {
     "commitMessage": "teach-me: {{date}}",
@@ -379,7 +415,10 @@ def _missing_keys(defaults: dict) -> Callable[[Any], Optional[dict]]:
     return add
 
 
-def _hotkeys(defaults: dict) -> Callable[[Any], Optional[dict]]:
+def _hotkeys(defaults: dict, freed: dict[str, tuple[str, ...]]) -> Callable[[Any], Optional[dict]]:
+    """Adds the shortcuts of `defaults` that are free. A command of `freed` that has its shortcut (ours, or its own default
+    when the user didn't change it) takes it from the commands it lists : they get no shortcut, unless the user chose one."""
+
     def add(current: Any) -> Optional[dict]:
         if current is not None and not isinstance(current, dict):
             return None
@@ -394,6 +433,11 @@ def _hotkeys(defaults: dict) -> Callable[[Any], Optional[dict]]:
             if any((tuple(sorted(key["modifiers"])), key["key"]) in taken for key in keys):
                 continue
             current[command] = keys
+        for command, others in freed.items():
+            if current.get(command) != defaults.get(command):  # a default of Obsidian or a plugin, when it isn't in the file
+                continue  # the user gave it another shortcut, or one of theirs kept ours from it
+            for other in others:
+                current.setdefault(other, [])
         return current
 
     return add
@@ -562,7 +606,10 @@ def apply(root: Path, profile: str = "student", scheme: Optional[str] = None, ho
     changes: list[str] = []
     _merge_file(folder / "core-plugins.json", _missing_keys(settings.core_plugins), changes, root)
     _merge_file(folder / "app.json", _missing_keys(APP), changes, root)
-    _merge_file(folder / "hotkeys.json", _hotkeys(settings.hotkeys), changes, root)
+    hotkeys, freed = settings.hotkeys, FREED_HOTKEYS
+    if (folder / "plugins" / EDITOR_SHORTCUTS_PLUGIN / "manifest.json").is_file():  # without it, Mod+D and Mod+L stay Obsidian's
+        hotkeys, freed = {**hotkeys, **EDITOR_SHORTCUTS_HOTKEYS}, {**freed, **EDITOR_SHORTCUTS_FREED}
+    _merge_file(folder / "hotkeys.json", _hotkeys(hotkeys, freed), changes, root)
     _merge_file(folder / "bookmarks.json", _bookmarks([home]), changes, root)
     _merge_file(folder / "appearance.json", _appearance(scheme), changes, root)
     _merge_file(folder / "graph.json", _graph(SCHEMES[scheme or current_scheme(root)]), changes, root)

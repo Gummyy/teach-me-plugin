@@ -14,7 +14,7 @@ This guide installs `teach-me` on your computer, step by step, even if you have 
 | [Obsidian](https://obsidian.md) | shows your courses, classes, quizzes and report card |
 | the `teach-me` plugin | the teacher's skills and memory, added to your agent |
 | *optional* : git and a GitHub or GitLab account | to keep the history of your vault and to use it from several devices |
-| *optional* : 3 Obsidian plugins | Git, Homepage and Spaced Repetition (step 8) |
+| *optional* : 4 Obsidian plugins | Git, Homepage, Code Editor Shortcuts and Spaced Repetition (step 8) |
 
 The plugin was tested on Linux. It should run on macOS and Windows the same way : if something fails there, please [open an issue](https://github.com/Gummyy/teach-me-plugin/issues).
 
@@ -84,7 +84,7 @@ If you don't know which folder to choose, ask your agent : *"help me set up teac
 
 Then open it in Obsidian : on its start screen (or in the vault switcher, at the bottom left), choose **Open folder as vault**, then your folder.
 
-A new vault comes ready : each kind of note has its colour and its label, Home is in your bookmarks, and a few shortcuts help you move around (Ctrl+Shift+G, Cmd+Shift+G on a Mac : the right sidebar, with the map of the note's links in colour on top; +I : its properties; +H : back to Home, once the Homepage plugin of step 8 is installed, which also opens Home first). If you already had a vault, the teacher offers these settings the first time, and keeps yours.
+A new vault comes ready : each kind of note has its colour and its label, Home is in your bookmarks, and a few shortcuts help you move around (Ctrl+Shift+G, Cmd+Shift+G on a Mac : the right sidebar, with the map of the note's links in colour on top; +I : its properties; +H : back to Home, once the Homepage plugin of step 8 is installed, which also opens Home first). To write : Ctrl+/ shows the source of the note, Alt+↑/↓ moves a line; Ctrl+\\ splits the note in two, then Ctrl+1 and Ctrl+2 go to the left and the right one. Obsidian's own : Ctrl+P (every command), Ctrl+O (open a note), Ctrl+E (read or edit), Ctrl+, (settings). If you already had a vault, the teacher offers these settings the first time, and keeps yours.
 
 **Colours** : 4 schemes of two colours, each in a light and a dark version, that follow Obsidian's light or dark mode : `bear` (the default, the caramel of the teach-me bear and the slate blue of its laptop), `forest` (green and ochre), `ocean` (blue and coral) and `plum` (plum and teal). Ask your agent *"change the colours of my vault to ocean"*, or, in Obsidian, Settings → Appearance → CSS snippets : turn off the `teach-me-scheme-…` that is on, and turn on another one.
 
@@ -98,15 +98,16 @@ Ask your agent : *"put my vault on GitHub"* (or GitLab). It checks that git is i
 
 ## 8. Optional : Obsidian plugins
 
-Three community plugins of Obsidian make your vault better. Your agent installs them for you when the Obsidian command line is on (step 9) : just say yes when it asks. Otherwise, in Obsidian : Settings → Community plugins → *Turn on community plugins* (Obsidian asks first, because they run code that isn't Obsidian's), then *Browse*, search the plugin, *Install*, then *Enable*.
+Four community plugins of Obsidian make your vault better. Your agent installs them for you when the Obsidian command line is on (step 9) : just say yes when it asks. Otherwise, in Obsidian : Settings → Community plugins → *Turn on community plugins* (Obsidian asks first, because they run code that isn't Obsidian's), then *Browse*, search the plugin, *Install*, then *Enable*.
 
 | Plugin | What it does |
 | --- | --- |
 | **Git** | saves the history of your vault 5 minutes after each change, and, once your vault has an online copy (step 7), syncs it. Installed by default when git is set up on your computer. It works on the phone too, but less reliably : tell your agent if it gives you trouble |
 | **Homepage** | opens Home when you open your vault |
+| **Code Editor Shortcuts** | the shortcuts of VS Code, to write notes and code : Ctrl+D selects the word, then its next occurrence; Alt+Shift+↑/↓ copies the line; Ctrl+Shift+K deletes it, Ctrl+L selects it; Ctrl+Shift+↑/↓ goes to the previous or the next heading |
 | **Spaced Repetition** | reviews flashcards you write in the *✏️ My notes* of a class : a line `#flashcards/<course>`, then one card per line, `question::answer`. Then *Review flashcards* in the command palette (Ctrl+P) |
 
-After the agent installed Git or Homepage, it writes their settings : close and open your vault (or let the agent reload it) to use them.
+After the agent installed Git, Homepage or Code Editor Shortcuts, it writes their settings : close and open your vault (or let the agent reload it) to use them.
 
 ## 9. Optional : better notes and notices
 

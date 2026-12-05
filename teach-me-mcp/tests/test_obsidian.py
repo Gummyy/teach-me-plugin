@@ -203,3 +203,52 @@ def test_the_setup_reference_holds_the_script_of_the_local_graph():
 
     setup = (Path(__file__).resolve().parents[2] / "skills" / "shared" / "setup.md").read_text(encoding="utf-8")
     assert f'eval code="{obsidian.LOCAL_GRAPH_SCRIPT}"' in setup and '"' not in obsidian.LOCAL_GRAPH_SCRIPT
+
+
+def test_a_new_vault_gets_the_shortcuts_to_navigate_and_edit(tmp_path):
+    obsidian.apply(tmp_path)
+    hotkeys = read(tmp_path, "hotkeys.json")
+    assert hotkeys["editor:toggle-source"] == [{"modifiers": ["Mod"], "key": "/"}] and hotkeys["editor:toggle-comments"] == []
+    assert hotkeys["editor:swap-line-up"] == [{"modifiers": ["Alt"], "key": "ArrowUp"}]
+    assert hotkeys["workspace:split-vertical"] == [{"modifiers": ["Mod"], "key": "\\"}]
+    assert hotkeys["editor:focus-left"] == [{"modifiers": ["Mod"], "key": "1"}] and hotkeys["workspace:goto-tab-1"] == []
+    assert hotkeys["editor:focus-right"] == [{"modifiers": ["Mod"], "key": "2"}] and hotkeys["workspace:goto-tab-2"] == []
+    assert "editor:delete-paragraph" not in hotkeys and "editor:toggle-checklist-status" not in hotkeys  # Mod+D, Mod+L : Obsidian's, without the plugin
+    assert not any(command.startswith("obsidian-editor-shortcuts:") for command in hotkeys)
+
+
+def test_the_code_editor_shortcuts_get_their_keys_once_the_plugin_is_installed(tmp_path):
+    obsidian.apply(tmp_path)  # a vault set up by an earlier version : the plugin comes later
+    install(tmp_path, obsidian.EDITOR_SHORTCUTS_PLUGIN)
+    assert obsidian.apply(tmp_path) == [".obsidian/hotkeys.json"]
+    hotkeys = read(tmp_path, "hotkeys.json")
+    assert hotkeys["obsidian-editor-shortcuts:goToPrevHeading"] == [{"modifiers": ["Mod", "Shift"], "key": "ArrowUp"}]
+    assert hotkeys["obsidian-editor-shortcuts:goToNextHeading"] == [{"modifiers": ["Mod", "Shift"], "key": "ArrowDown"}]
+    assert hotkeys["editor:delete-paragraph"] == [] and hotkeys["editor:toggle-checklist-status"] == []  # Mod+D, Mod+L : the plugin's
+    assert hotkeys["obsidian-editor-shortcuts:insertLineBelow"] == []  # Mod+Enter : Obsidian's link in a new tab
+    assert obsidian.apply(tmp_path) == []
+
+
+def test_the_shortcuts_of_the_user_are_kept(tmp_path):
+    (tmp_path / ".obsidian").mkdir()
+    mine = {
+        "editor:toggle-bold": [{"modifiers": ["Mod"], "key": "1"}],  # Mod+1 is taken : no focus-left, goto-tab-1 keeps it
+        "editor:toggle-source": [{"modifiers": ["Alt"], "key": "S"}],  # their own key : toggle-comments keeps Mod+/
+        "obsidian-editor-shortcuts:selectLine": [{"modifiers": ["Alt"], "key": "L"}],  # Mod+L stays Obsidian's
+        "editor:delete-paragraph": [{"modifiers": ["Mod"], "key": "D"}],  # chosen by the user
+    }
+    (tmp_path / ".obsidian" / "hotkeys.json").write_text(json.dumps(mine), encoding="utf-8")
+    install(tmp_path, obsidian.EDITOR_SHORTCUTS_PLUGIN)
+    obsidian.apply(tmp_path)
+    hotkeys = read(tmp_path, "hotkeys.json")
+    assert {command: hotkeys[command] for command in mine} == mine
+    assert "editor:focus-left" not in hotkeys and "workspace:goto-tab-1" not in hotkeys
+    assert "editor:toggle-comments" not in hotkeys and "editor:toggle-checklist-status" not in hotkeys
+    assert hotkeys["editor:focus-right"] and hotkeys["workspace:goto-tab-2"] == []
+
+
+def test_the_teacher_gets_the_same_shortcuts(tmp_path):
+    install(tmp_path, obsidian.EDITOR_SHORTCUTS_PLUGIN)
+    obsidian.apply(tmp_path, "teacher")
+    hotkeys = read(tmp_path, "hotkeys.json")
+    assert hotkeys["slides:start"] and hotkeys["editor:toggle-source"] and hotkeys["obsidian-editor-shortcuts:goToNextHeading"]
