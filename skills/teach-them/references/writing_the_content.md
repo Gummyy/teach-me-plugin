@@ -77,7 +77,7 @@ The final presentation of each team : ~20 minutes with a demonstration whenever 
 
 Tips for the teacher on how to accompany the students (`audience: teacher`) : one note per day the teacher spends with them, plus one per topic that deserves it (team dynamics, a hard concept, the use of AI tools, ...).
 
-The note of a day is the teacher's entry point, read before the day starts : it lists every step of the day, in order, with a link to each.
+The note of a day is the teacher's entry point, read before the day starts. It has the `day` property, and its first section lists every step of the day, in order, with a link to each : write the `%% day:start %%` and `%% day:end %%` markers there, and `teach-vault plan` fills them, so the list follows when the teacher picks or drops a step.
 
 - **The day at a glance** : its steps and timing, the material to prepare beforehand, and the team logs and deliverables to read before the day starts.
 - **What to watch** : the signs that a student or a team is lost, disengaged or overwhelmed, and what to do.

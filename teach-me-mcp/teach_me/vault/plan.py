@@ -5,19 +5,28 @@ A course note keeps its generated tables between Obsidian comments, which readin
     %% plan:start %% ... %% plan:end %%        every chosen step, half day by half day
     %% extras:start %% ... %% extras:end %%    the proposed activities, to pick from
     %% skills:start %% ... %% skills:end %%    every skill, where it is taught and where it is evaluated
+    %% dropped:start %% ... %% dropped:end %%  the steps the teacher dropped, to pick again (optional)
 
-A block missing from a course note is left out.
+and a day note of the teacher (`type: instructions` with a `day`) may hold the steps of its day :
+
+    %% day:start %% ... %% day:end %%          the chosen steps of the day, in order
+
+A block missing from a note is left out.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Optional
 
 from teach_me.vault.notes import EXAMS, ICONS, Note, Vault
 
 HEADER = "| Day | Half day | Step | Type | Duration | Description | Skills | Status |\n| --- | --- | --- | --- | --- | --- | --- | --- |"
 BLOCKS = ("plan", "extras", "skills")
+"""The blocks every course note has : `plan` says when one is missing."""
+OPTIONAL_BLOCKS = ("dropped",)
+DAY_HEADER = "| Half day | # | Step | Type | Duration | Description |\n| --- | --- | --- | --- | --- | --- |"
 
 
 def cell(value) -> str:
@@ -35,13 +44,29 @@ def skill_links(vault: Vault, step: Note) -> str:
     return ", ".join(link(vault.notes[name]) if name in vault.notes else f"[[{name}]]" for name in names)
 
 
-def row(vault: Vault, step: Note) -> str:
+def day_cell(step: Note, course: Optional[Note] = None) -> str:
+    """The day of a step, with its date : its own `date`, else the one the course gives that day in `dates`."""
+    day = step.get("day", "")
+    date = step.get("date")
+    dates = course.get("dates") if course is not None else None
+    if not date and isinstance(dates, list) and step.day() != 99 and 1 <= step.day() <= len(dates):
+        date = dates[step.day() - 1]
+    return cell(f"{day} · {date}" if date and day != "" else date or day)
+
+
+def duration(step: Note) -> str:
+    """The duration of a step, empty for none (a deliverable handed in takes no time of the day)."""
+    value = step.get("duration")
+    return "" if value in (None, "", 0, "0") else cell(value)
+
+
+def row(vault: Vault, step: Note, course: Optional[Note] = None) -> str:
     cells = [
-        cell(step.get("date") or step.get("day", "")),
+        day_cell(step, course),
         cell(step.get("half_day", "")),
         link(step),
         ICONS[step.type],
-        cell(step.get("duration", "")),
+        duration(step),
         cell(step.get("description", "")),
         skill_links(vault, step),
         cell(step.status),
@@ -49,8 +74,15 @@ def row(vault: Vault, step: Note) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
-def table(vault: Vault, steps: list[Note]) -> str:
-    return "\n".join([HEADER, *(row(vault, step) for step in steps)])
+def table(vault: Vault, steps: list[Note], course: Optional[Note] = None) -> str:
+    return "\n".join([HEADER, *(row(vault, step, course) for step in steps)])
+
+
+def day_table(vault: Vault, course: Note, day: int) -> str:
+    """The chosen steps of a day, in order : the list a day note of the teacher starts with."""
+    steps = [step for step in vault.steps(course, ("chosen",)) if step.day() == day]
+    rows = [f"| {cell(step.get('half_day', ''))} | {cell(step.get('order', ''))} | {link(step)} | {ICONS[step.type]} | {duration(step)} | {cell(step.get('description', ''))} |" for step in steps]
+    return "\n".join([DAY_HEADER, *rows]) if rows else "No step is chosen for this day yet."
 
 
 def coverage(vault: Vault, course: Note) -> dict[str, tuple[list[Note], list[Note]]]:
@@ -77,9 +109,10 @@ def skills_table(vault: Vault, course: Note) -> str:
 
 def render(vault: Vault, course: Note) -> dict[str, str]:
     return {
-        "plan": table(vault, vault.steps(course, ("chosen",))),
-        "extras": table(vault, vault.steps(course, ("proposed",))),
+        "plan": table(vault, vault.steps(course, ("chosen",)), course),
+        "extras": table(vault, vault.steps(course, ("proposed",)), course),
         "skills": skills_table(vault, course),
+        "dropped": table(vault, vault.steps(course, ("dropped",)), course),
     }
 
 
@@ -96,6 +129,7 @@ def replace_block(text: str, name: str, content: str) -> tuple[str, bool]:
 @dataclass
 class Result:
     course: Note
+    """The note rebuilt : a course note, or a day note of the teacher."""
     new_text: str
     missing: list[str] = field(default_factory=list)
     """The blocks the course note doesn't have."""
@@ -105,16 +139,32 @@ class Result:
         return self.new_text != self.course.text
 
 
+def day_notes(vault: Vault, course: Note) -> list[tuple[Note, int]]:
+    """The day notes of the teacher for a course, with their day."""
+    found = []
+    for note in vault.of_type("instructions"):
+        if note.error or not vault.belongs(note, course):
+            continue
+        day = note.day()
+        if day != 99:
+            found.append((note, day))
+    return found
+
+
 def rebuild(vault: Vault) -> list[Result]:
-    """The course notes with their generated tables rebuilt. Writes nothing."""
+    """The course notes, and the day notes of the teacher that have a `day` block, with their generated tables rebuilt. Writes nothing."""
     results = []
     for course in vault.courses():
         text, missing = course.text, []
         for name, content in render(vault, course).items():
             text, found = replace_block(text, name, content)
-            if not found:
+            if not found and name not in OPTIONAL_BLOCKS:
                 missing.append(name)
         results.append(Result(course, text, missing))
+        for note, day in day_notes(vault, course):
+            text, found = replace_block(note.text, "day", day_table(vault, course, day))
+            if found:
+                results.append(Result(note, text))
     return results
 
 

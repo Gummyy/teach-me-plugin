@@ -41,10 +41,10 @@ Every note starts with a YAML frontmatter. Quote the wikilinks. For the dates, u
 | `description` | steps, helpers | one sentence, shown in the plan and the extra activities |
 | `section` | skills | the section of the skill, as in the course note, e.g. `"1 · Simple Select queries"` |
 | `skills` | steps, helpers | list of `"[[skill-<skill>]]"` |
-| `day` | steps | `1` to `10`, the day it happens (or fits best, for an extra activity) |
+| `day` | steps, day notes of the teacher | `1` to `10`, the day it happens (or fits best, for an extra activity) |
 | `half_day` | steps | `morning`, `afternoon`, or `day` for a step that fills the whole day |
 | `order` | steps | `1`, `2`, ... : the position of the step in its half day |
-| `date` | steps | `YYYY-MM-DD`, once the teacher gave the calendar |
+| `date` | steps | `YYYY-MM-DD`, only for a step that doesn't happen on the date the course's `dates` give its day (the plan shows those dates) |
 | `duration` | steps | minutes, e.g. `45` |
 | `importance` | steps | `core` or `optional` |
 | `status` | steps, helpers | `proposed`, `chosen` or `dropped` |
@@ -84,10 +84,10 @@ A student note links to a teacher note only inside a teacher block.
 2. **Projects** : links to the project notes and the deliverables, with their day.
 3. **Skills** : the skills coverage table, generated between `%% skills:start %%` and `%% skills:end %%` : every skill note, grouped by its `section`, with the steps that teach it and the exams that evaluate it.
 4. **Plan** : the table of the `chosen` steps, half day by half day, generated between `%% plan:start %%` and `%% plan:end %%`.
-5. **Extra activities** : the table of the `proposed` activities, to pick from, generated between `%% extras:start %%` and `%% extras:end %%`.
+5. **Extra activities** : the table of the `proposed` activities, to pick from, generated between `%% extras:start %%` and `%% extras:end %%`, then the **dropped steps**, to pick again, between `%% dropped:start %%` and `%% dropped:end %%`.
 6. **Instructions and helpers** : links to them, the instructions inside a teacher block.
 
-Write the markers, each on its own line, and leave the blocks empty : `teach-vault plan` fills them from the properties of the notes (see [the vault scripts](#the-vault-scripts)). Never edit a generated table by hand, change the properties of the notes instead.
+Write the markers, each on its own line, and leave the blocks empty. A day note of the teacher (`type: instructions` with a `day`) starts with the steps of its day, between `%% day:start %%` and `%% day:end %%`. In every case, `teach-vault plan` fills them from the properties of the notes (see [the vault scripts](#the-vault-scripts)). Never edit a generated table by hand, change the properties of the notes instead.
 
 ## The vault scripts
 

@@ -118,6 +118,32 @@ def test_plan_reports_a_note_it_cannot_read(vault, capsys):
     assert "courses/sql/classes/class-joins.md: invalid YAML frontmatter" in out and "left out of the tables" in out
 
 
+def test_plan_shows_the_dates_of_the_course(vault):
+    edit(vault, COURSE, "dates: []", "dates:\n  - 2027-01-11\n  - 2027-01-13\n  - 2027-01-15")
+    edit(vault, "courses/sql/classes/class-joins.md", "day: 2", "day: 2\ndate: 2027-01-14")
+    main(["plan", str(vault)])
+    plan = (vault / COURSE).read_text(encoding="utf-8").split("%% plan:start %%")[1]
+    assert "| 1 · 2027-01-11 | morning | [[class-select" in plan
+    assert "| 2 · 2027-01-14 | morning | [[class-joins" in plan  # the step's own date first
+    assert "| 2 · 2027-01-13 | afternoon | [[autonomy-first-queries" in plan
+
+
+def test_plan_lists_the_dropped_steps_and_the_steps_of_each_day_note(vault):
+    edit(vault, COURSE, "## Helpers", "## Dropped steps\n\n%% dropped:start %%\n%% dropped:end %%\n\n## Helpers")
+    edit(vault, "courses/sql/instructions/instructions-day-1.md", "audience: teacher", "audience: teacher\nday: 2")
+    edit(vault, "courses/sql/instructions/instructions-day-1.md", "1. [[class-select]]", "%% day:start %%\n%% day:end %%")
+    edit(vault, "courses/sql/activities/activity-joins-kata.md", "status: proposed", "status: dropped")
+    edit(vault, "courses/sql/autonomy/autonomy-first-queries.md", "duration: 180", "duration: 0")
+    main(["plan", str(vault)])
+    dropped = (vault / COURSE).read_text(encoding="utf-8").split("%% dropped:start %%")[1]
+    assert "[[activity-joins-kata\\|Joins kata]]" in dropped.split("%% dropped:end %%")[0]
+    day = (vault / "courses/sql/instructions/instructions-day-1.md").read_text(encoding="utf-8")
+    rows = [line for line in day.splitlines() if line.startswith("| ") and "[[" in line]
+    assert [row.split(" | ")[2] for row in rows] == ["[[quiz-day-2-recall\\|Recall quiz · day 2]]", "[[class-joins\\|Joins]]", "[[autonomy-first-queries\\|First queries]]"]
+    assert "| 🧭 autonomy |  |" in rows[2]  # no duration rather than 0
+    assert main(["plan", "--check", str(vault)]) == 0
+
+
 def test_dropped_steps_leave_the_plan(vault):
     edit(vault, "courses/sql/classes/class-joins.md", "status: chosen", "status: dropped")
     main(["plan", str(vault)])
