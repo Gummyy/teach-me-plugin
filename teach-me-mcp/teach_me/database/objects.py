@@ -31,7 +31,9 @@ from teach_me.errors import ToolError
 
 SESSION_TIMEOUT = timedelta(hours=3)
 """A new session starts when the last activity on a course is older than this."""
-SESSION_HEADING = re.compile(r"^## (\d{4}-\d{2}-\d{2} \d{2}:\d{2})[ \t]*$", re.MULTILINE)
+SESSIONS_HEADING = "## 🗓️ Previous sessions"
+"""The section of a course note that holds its log : one `### <date>` subsection per session, before the student's "My notes"."""
+SESSION_HEADING = re.compile(r"^### (\d{4}-\d{2}-\d{2} \d{2}:\d{2})[ \t]*$", re.MULTILINE)
 LEGACY = "project"
 """The project exams (notes `exercise-<exam>.md`) of the vaults before migration 6, which turns them into quizzes. The tools can't create them
 anymore, but understand them, so that the migrations before 6 still run."""
@@ -515,17 +517,49 @@ def step_file(course: str, step: dict) -> Path:
 
 
 # --------------------------------------------------------------------------- #
-# Sessions : dated entries in the body of course.md, after its content
+# Sessions : dated entries in the "Previous sessions" section of course.md
 # --------------------------------------------------------------------------- #
+
+
+def sessions_bounds(body: str) -> Optional[tuple[int, int]]:
+    """Start and end of the "Previous sessions" section, heading included, or None."""
+    match = re.search(rf"^{re.escape(SESSIONS_HEADING)}[ \t]*$", body, re.MULTILINE)
+    if match is None:
+        return None
+    following = re.search(r"^## ", body[match.end():], re.MULTILINE)
+    return match.start(), match.end() + following.start() if following else len(body)
+
+
+def _ensure_sessions(body: str) -> str:
+    """Adds an empty "Previous sessions" section when the note has none : before the "My notes" section, or at the end."""
+    if sessions_bounds(body) is not None:
+        return body
+    bounds = blocks.notes_bounds(body)
+    if bounds is None:
+        return f"{body.rstrip()}\n\n{SESSIONS_HEADING}\n".lstrip("\n")
+    before, after = body[:bounds[0]].rstrip(), body[bounds[0]:]
+    return f"{before}\n\n{SESSIONS_HEADING}\n\n{after}".lstrip("\n")
+
+
+def _append_to_sessions(body: str, text: str, gap: str) -> str:
+    """Writes `text` at the end of the "Previous sessions" section, after `gap`."""
+    body = _ensure_sessions(body)
+    start, end = sessions_bounds(body)
+    section, rest = body[start:end].rstrip(), body[end:].lstrip("\n")
+    return f"{body[:start]}{section}{gap}{text}\n" + (f"\n{rest}" if rest else "")
 
 
 def parse_sessions(body: str) -> list[tuple[str, str]]:
     """Returns the sessions of a course log as (label, entries), in chronological order."""
-    matches = list(SESSION_HEADING.finditer(body))
+    bounds = sessions_bounds(body)
+    if bounds is None:
+        return []
+    section = body[bounds[0]:bounds[1]]
+    matches = list(SESSION_HEADING.finditer(section))
     sessions = []
     for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(body)
-        sessions.append((match.group(1), body[match.end():end].strip("\n")))
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(section)
+        sessions.append((match.group(1), section[match.end():end].strip("\n")))
     return sessions
 
 
@@ -539,7 +573,7 @@ def current_session(course: Document) -> str:
     previous = last_activity(course)
     if not sessions or previous is None or moment - previous > SESSION_TIMEOUT:
         label = vault.format_session(moment)
-        course.body = f"{course.body.rstrip()}\n\n## {label}\n".lstrip("\n")
+        course.body = _append_to_sessions(course.body, f"### {label}", "\n\n")
     else:
         label = sessions[-1][0]
     course.metadata["updated_at"] = vault.format_time(moment)
@@ -549,7 +583,7 @@ def current_session(course: Document) -> str:
 def append_to_session(course: Document, entry: str) -> str:
     """Appends an entry to the current session of a course and returns the session label.
 
-    The current session is always the last one, so the entry goes at the end of the body.
+    The current session is always the last one, so the entry goes at the end of the "Previous sessions" section.
     The caller must write the document.
     """
     label = current_session(course)
@@ -559,8 +593,9 @@ def append_to_session(course: Document, entry: str) -> str:
     first, *rest = lines
     bullet = first if first.lstrip().startswith(("- ", "* ")) else f"- {first}"
     text = "\n".join([bullet, *(f"  {line.strip()}" for line in rest)])
-    separator = "\n\n" if course.body.rstrip().endswith(f"## {label}") else "\n"
-    course.body = f"{course.body.rstrip()}{separator}{text}\n"
+    start, end = sessions_bounds(course.body)
+    gap = "\n\n" if course.body[start:end].rstrip().endswith(f"### {label}") else "\n"
+    course.body = _append_to_sessions(course.body, text, gap)
     return label
 
 

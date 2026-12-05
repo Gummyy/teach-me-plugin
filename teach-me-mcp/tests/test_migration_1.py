@@ -61,7 +61,7 @@ def test_skill_notes_show_their_grade(migrated):
 def test_each_step_of_the_plan_is_a_note(migrated):
     course = note("courses/computer-vision/course-computer-vision.md")
     assert "plan" not in course.metadata and "## Plan" not in course.body
-    assert course.body.startswith("%% teach-me:dashboard start %%") and course.body.index("## ✏️ My notes") < course.body.index("- Course created")
+    assert course.body.startswith("%% teach-me:dashboard start %%") and course.body.index("- Course created") < course.body.index("## ✏️ My notes")
     expected = [
         ("classes/class-convolution.md", 1, "read", "Kernels and feature maps"),
         ("exams/quiz-convolution-quiz.md", 2, "corrected", ""),
@@ -109,7 +109,7 @@ def test_the_views_replace_the_report_card(migrated, tmp_path):
     assert not (tmp_path / "courses/computer-vision/report-card-computer-vision.md").exists()
     assert (tmp_path / "bases/course.base").is_file() and (tmp_path / "bases/home.base").is_file()
     assert "![[home.base#Courses]]" in note("Home.md").body
-    assert "![[course.base#Skills]]" in note("courses/computer-vision/course-computer-vision.md").body
+    assert "![[course.base#All skills]]" in note("courses/computer-vision/course-computer-vision.md").body
 
 
 def test_migrating_twice_changes_nothing(migrated):

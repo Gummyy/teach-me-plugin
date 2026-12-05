@@ -218,7 +218,7 @@ def create_course(
             "projects": project_links,
             "skills": skill_links,
         },
-        f"## {vault.format_session(moment)}\n\n- Course created",
+        f"{objects.SESSIONS_HEADING}\n\n### {vault.format_session(moment)}\n\n- Course created",
     )
     dashboards.render_course(document)
     vault.write(document)

@@ -4,11 +4,11 @@
                           its folder holds the notes of its steps and resources, and it links to its skills and projects
     bases/project.base    the views of a project, embedded in its note : `this` is the project note,
                           the courses linking to it, the skills of these courses, and its deliverables
-    bases/home.base       the views of Home.md, across the courses : quizzes to answer, deliverables in
-                          progress, last steps, resources to look at, skills to work on, projects
+    bases/home.base       the views of Home.md, across the courses : last steps, resources to look at,
+                          deliverables in progress, courses, projects
 
 A course note starts with a generated block embedding these views (see `blocks.py`), then the
-student's "My notes" section, then the session log. A project note starts with its own block, then
+session log ("Previous sessions"), then the student's "My notes" section. A project note starts with its own block, then
 its description, its progress log and the "My notes" section.
 
 The bases are written when they are missing. A migration rewrites them when a new version changes them.
@@ -93,6 +93,8 @@ properties:
     displayName: Next goal
   note.showcase:
     displayName: What you built
+  note.updated_at:
+    displayName: Last activity
 views:
   - type: table
     name: Plan
@@ -156,7 +158,59 @@ views:
       - formula.kind
       - formula.progress
   - type: table
-    name: Skills
+    name: Deliverables in progress
+    filters:
+      and:
+{_IN_COURSE}
+        - 'type == "deliverable"'
+        - or:
+            - 'status == "assigned"'
+            - 'status == "in progress"'
+            - 'status == "submitted"'
+    sort:
+      - property: started_at
+        direction: ASC
+    order:
+      - formula.step
+      - project
+      - status
+      - milestones_done
+      - milestones
+      - sessions
+      - max_sessions
+      - next_goal
+  - type: table
+    name: Projects
+    filters:
+      and:
+        - 'type == "project"'
+        - 'this.file.hasLink(file)'
+    sort:
+      - property: updated_at
+        direction: DESC
+    order:
+      - formula.project
+      - updated_at
+  - type: table
+    name: Evaluated skills
+    filters:
+      and:
+        - 'type == "skill"'
+        - 'this.file.hasLink(file)'
+        - 'evaluations > 0'
+    sort:
+      - property: file.name
+        direction: ASC
+    order:
+      - formula.skill
+      - grade
+      - score
+      - progression
+      - last_evaluated
+    summaries:
+      score: Evaluated
+  - type: table
+    name: All skills
     filters:
       and:
         - 'type == "skill"'
@@ -174,13 +228,11 @@ views:
     summaries:
       score: Evaluated
   - type: table
-    name: Exams
+    name: Quizzes
     filters:
       and:
 {_IN_COURSE}
-        - or:
-            - 'type == "quiz"'
-            - 'type == "deliverable"'
+        - 'type == "quiz"'
         - 'status != "planned"'
         - 'status != "dropped"'
     sort:
@@ -189,41 +241,29 @@ views:
     order:
       - started_at
       - formula.step
-      - formula.kind
       - status
       - mean
     summaries:
       mean: Evaluated
   - type: table
-    name: Deliverables
+    name: Graded deliverables
     filters:
       and:
 {_IN_COURSE}
         - 'type == "deliverable"'
-        - 'status != "planned"'
-        - 'status != "dropped"'
+        - 'status == "corrected"'
     sort:
       - property: started_at
         direction: ASC
     order:
       - formula.step
       - project
-      - status
       - milestones_done
       - milestones
-      - sessions
-      - max_sessions
-      - next_goal
       - mean
       - showcase
-  - type: list
-    name: Projects
-    filters:
-      and:
-        - 'type == "project"'
-        - 'this.file.hasLink(file)'
-    order:
-      - formula.project
+    summaries:
+      mean: Evaluated
   - type: kanban
     name: Resources
     filters:
@@ -350,9 +390,12 @@ views:
 HOME_BASE = """# Written by teach-me : the views of Home.md, across all the courses of the vault.
 formulas:
   name: 'if(title, file.asLink(title), file.asLink(name))'
+  kind: 'if(type == "class", "📖 class", if(type == "quiz", "❓ quiz", "📦 deliverable"))'
 properties:
   formula.name:
     displayName: Name
+  formula.kind:
+    displayName: Type
   note.course:
     displayName: Course
   note.status:
@@ -385,21 +428,37 @@ views:
       - status
       - updated_at
   - type: table
-    name: Exams to answer
+    name: Last steps
+    limit: 5
     filters:
       and:
-        - 'type == "quiz"'
         - or:
-            - 'status == "assigned"'
-            - 'status == "filled"'
+            - 'type == "class"'
+            - 'type == "quiz"'
+            - 'type == "deliverable"'
+        - 'status != "planned"'
+        - 'status != "dropped"'
     sort:
       - property: started_at
-        direction: ASC
+        direction: DESC
+    order:
+      - started_at
+      - formula.name
+      - formula.kind
+      - course
+      - status
+  - type: table
+    name: Resources
+    filters:
+      and:
+        - 'type == "resource"'
+        - or:
+            - 'status == "new"'
+            - 'status == "seen"'
     order:
       - formula.name
       - course
       - status
-      - started_at
   - type: table
     name: Deliverables in progress
     filters:
@@ -420,66 +479,6 @@ views:
       - max_sessions
       - next_goal
   - type: table
-    name: Classes to read
-    filters:
-      and:
-        - 'type == "class"'
-        - 'status == "new"'
-    sort:
-      - property: started_at
-        direction: ASC
-    order:
-      - formula.name
-      - course
-      - status
-      - started_at
-  - type: table
-    name: Last steps
-    limit: 5
-    filters:
-      and:
-        - or:
-            - 'type == "class"'
-            - 'type == "quiz"'
-            - 'type == "deliverable"'
-        - 'status != "planned"'
-        - 'status != "dropped"'
-    sort:
-      - property: started_at
-        direction: DESC
-    order:
-      - started_at
-      - formula.name
-      - course
-      - status
-  - type: table
-    name: Resources to look at
-    filters:
-      and:
-        - 'type == "resource"'
-        - or:
-            - 'status == "new"'
-            - 'status == "seen"'
-    order:
-      - formula.name
-      - course
-      - status
-  - type: table
-    name: Skills to work on
-    limit: 10
-    filters:
-      and:
-        - 'type == "skill"'
-        - 'evaluations > 0'
-    sort:
-      - property: score
-        direction: ASC
-    order:
-      - formula.name
-      - grade
-      - score
-      - progression
-  - type: table
     name: Projects
     filters: 'type == "project"'
     sort:
@@ -492,43 +491,63 @@ views:
 
 BASES = {"course.base": COURSE_BASE, "project.base": PROJECT_BASE, "home.base": HOME_BASE}
 
-COURSE_DASHBOARD = """## 📍 Where you are
+COURSE_DASHBOARD = """## 🏃 Activity
 
-Last steps :
+### Last steps
 
 ![[course.base#Last steps]]
 
-Next steps :
+A class stays *new* until you read it : then set its status to *read*, here or in its note.
+
+### Next steps
 
 ![[course.base#Next steps]]
 
-A class stays *new* until you read it : then set its status to *read*, here or in its note.
+### Resources
 
-## 📦 Deliverables
+Drag a resource to *seen* once you had a look, and write what you thought of it in its note : your teacher will ask you about it.
+
+![[course.base#Resources]]
+
+### Deliverables in progress
 
 What you build for your projects, on your own, between the sessions : show your progress at each session.
 
-![[course.base#Deliverables]]
+![[course.base#Deliverables in progress]]
 
 ## 🗺️ Plan
 
 ![[course.base#Plan]]
 
-## 🎓 Report card
-
-![[course.base#Skills]]
-
-![[course.base#Exams]]
-
 ## 🛠️ Projects
 
 ![[course.base#Projects]]
 
-## 📚 Resources
+## 🎓 Exams
 
-Drag a resource to *seen* once you had a look, and write what you thought of it in its note : your teacher will ask you about it.
+### Report card
 
-![[course.base#Resources]]"""
+#### For now
+
+The skills evaluated so far.
+
+![[course.base#Evaluated skills]]
+
+#### Overall
+
+Every skill of the course.
+
+![[course.base#All skills]]
+
+### Quizzes
+
+![[course.base#Quizzes]]
+
+### Deliverables
+
+The deliverables once graded.
+
+![[course.base#Graded deliverables]]"""
 """The views at the top of a course note."""
 
 PROJECT_BLOCK = "dashboard"
@@ -554,35 +573,25 @@ What you built for this project.
 HOME_BLOCK = "home"
 HOME_DASHBOARD = """# 🏠 Home
 
-## Courses
+## 🏃 Activity
 
-![[home.base#Courses]]
-
-## Exams to answer
-
-![[home.base#Exams to answer]]
-
-## Deliverables in progress
-
-![[home.base#Deliverables in progress]]
-
-## Classes to read
-
-![[home.base#Classes to read]]
-
-## Last steps
+### Last steps
 
 ![[home.base#Last steps]]
 
-## Resources to look at
+### Resources
 
-![[home.base#Resources to look at]]
+![[home.base#Resources]]
 
-## Skills to work on
+### Deliverables in progress
 
-![[home.base#Skills to work on]]
+![[home.base#Deliverables in progress]]
 
-## Projects
+## 🎓 Courses
+
+![[home.base#Courses]]
+
+## 🛠️ Projects
 
 ![[home.base#Projects]]"""
 """The views of Home.md, the entry point of the vault."""

@@ -11,7 +11,7 @@ vault/
 ├── skills/skill-<skill>.md            # owned by a user, shared by their courses : its grade in its properties, its history in its body
 ├── .teach-me/                         # hidden from Obsidian : exam data, the version of the vault, backups and the lock
 └── courses/<course>/
-    ├── course-<course>.md             # links to its skills and projects, the views of the course (bases/course.base), the student's notes and the session log
+    ├── course-<course>.md             # links to its skills and projects, the views of the course (bases/course.base : its activity, plan, projects and exams), the session log ("Previous sessions") and the student's notes, last
     ├── classes/class-<class>.md       # a step of the plan : created as planned, filled by save_class
     ├── resources/resource-<resource>.md  # a shared resource : its link and status, the student's notes
     └── exams/quiz-<exam>.md           # a quiz : questions, solutions and grades in .teach-me/

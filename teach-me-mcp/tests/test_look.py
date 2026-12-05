@@ -59,7 +59,7 @@ def test_migration_7_gives_the_notes_their_cssclasses(course, vault):
     vault_io.write_text(path, path.read_text(encoding="utf-8").replace("cssclasses:\n- teach-me\n- teach-me-skill\n", ""))
     (vault / "skills" / "my-own-note.md").write_text("---\ntopic: mine\n---\n\nMine", encoding="utf-8")
     (vault / ".teach-me").mkdir(exist_ok=True)
-    (vault / ".teach-me" / "version").write_text(f"{migrations.current_version() - 1}\n")
+    (vault / ".teach-me" / "version").write_text(f"{migrations.current_version() - 2}\n")
     result = migrate_vault()
     assert "skills/skill-convolution.md : cssclasses" in result["changes"]
     assert vault_io.read(path).metadata["cssclasses"] == ["teach-me", "teach-me-skill"]

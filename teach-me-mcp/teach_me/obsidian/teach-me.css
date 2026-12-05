@@ -121,12 +121,12 @@ body:not(.is-mobile) .workspace-leaf-content[data-type="markdown"] { container-t
    colour of the note, the sections in the second colour, and each view in the colour of what it lists */
 .teach-me-home, .teach-me-course, .teach-me-project, .teach-me-user, .teach-me-teacher { --tm-h2: var(--tm-second); }
 .teach-me .bases-embed { --tm-view: var(--tm-note); }
-.teach-me .bases-embed:is([src$="#Courses"], [src$="#Classes to read"], [src$="#Plan"]) { --tm-view: var(--tm-lesson); }
+.teach-me .bases-embed:is([src$="#Courses"], [src$="#Plan"]) { --tm-view: var(--tm-lesson); }
 .teach-me .bases-embed:is([src$="#Last steps"], [src$="#Next steps"]) { --tm-view: var(--tm-second); }
-.teach-me .bases-embed:is([src$="#Exams to answer"], [src$="#Exams"]) { --tm-view: var(--tm-exam); }
-.teach-me .bases-embed:is([src$="#Deliverables in progress"], [src$="#Deliverables"], [src$="#Projects"]) { --tm-view: var(--tm-work); }
-.teach-me .bases-embed:is([src$="#Resources to look at"], [src$="#Resources"]) { --tm-view: var(--tm-resource); }
-.teach-me .bases-embed:is([src$="#Skills to work on"], [src$="#Skills"]) { --tm-view: var(--tm-skill); }
+.teach-me .bases-embed:is([src$="#Quizzes"]) { --tm-view: var(--tm-exam); }
+.teach-me .bases-embed:is([src$="#Deliverables in progress"], [src$="#Deliverables"], [src$="#Graded deliverables"], [src$="#Projects"]) { --tm-view: var(--tm-work); }
+.teach-me .bases-embed:is([src$="#Resources"]) { --tm-view: var(--tm-resource); }
+.teach-me .bases-embed:is([src$="#Evaluated skills"], [src$="#All skills"], [src$="#Skills"]) { --tm-view: var(--tm-skill); }
 .teach-me .bases-embed {
   --link-color: var(--tm-view);
   --link-color-hover: var(--tm-view);

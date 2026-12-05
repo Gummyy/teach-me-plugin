@@ -33,7 +33,8 @@ def test_create_course(course, vault):
     assert document.metadata["status"] == "active"
     assert "plan" not in document.metadata  # each step is a note of its own
     assert document.body.startswith("%% teach-me:dashboard start %%") and "![[course.base#Plan]]" in document.body
-    assert document.body.index("## ✏️ My notes") < document.body.index("- Course created")
+    assert document.body.index("## 🗓️ Previous sessions") < document.body.index("### 20") < document.body.index("- Course created") < document.body.index("## ✏️ My notes")
+    assert document.body.rstrip().endswith("## ✏️ My notes")
     assert (vault / "bases" / "course.base").is_file()
     assert len(objects.parse_sessions(document.body)) == 1
 

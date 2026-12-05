@@ -55,6 +55,6 @@ def test_migration_5_marks_the_classes_given_as_read(course, vault):
     result = migrate_vault()
     assert result["to"] == migrations.current_version()
     assert vault_io.read(path).metadata["status"] == "read"
-    assert "Classes to read" in (vault / "bases" / "home.base").read_text(encoding="utf-8")
-    assert "![[home.base#Classes to read]]" in (vault / "Home.md").read_text(encoding="utf-8")
+    assert "Last steps" in (vault / "bases" / "home.base").read_text(encoding="utf-8")
+    assert "![[home.base#Last steps]]" in (vault / "Home.md").read_text(encoding="utf-8")
     assert "until you read it" in objects.get_course(course).body

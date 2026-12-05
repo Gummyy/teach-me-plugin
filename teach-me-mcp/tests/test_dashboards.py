@@ -68,13 +68,13 @@ def test_the_embedded_views_exist(dashboard, base):
 def test_the_vault_gets_its_views(course, vault):
     assert (vault / "bases" / "course.base").read_text(encoding="utf-8") == dashboards.COURSE_BASE
     home = vault_io.read(vault / "Home.md")
-    assert home.metadata["type"] == "home" and "![[home.base#Exams to answer]]" in home.body
+    assert home.metadata["type"] == "home" and "![[home.base#Deliverables in progress]]" in home.body
     home.body = home.body.replace("![[home.base#Courses]]", "")
     vault_io.write(home)
     start_session("app", user="alice")
     assert "![[home.base#Courses]]" in vault_io.read(vault / "Home.md").body
     body = objects.get_course(course).body
-    for view in ("Last steps", "Next steps", "Deliverables", "Plan", "Skills", "Exams", "Projects", "Resources"):
+    for view in ("Last steps", "Next steps", "Resources", "Deliverables in progress", "Plan", "Projects", "Evaluated skills", "All skills", "Quizzes", "Graded deliverables"):
         assert f"![[course.base#{view}]]" in body
 
 

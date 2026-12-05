@@ -23,8 +23,6 @@ from typing import Optional
 
 NOTES_HEADING = "## ✏️ My notes"
 """The section of a note that belongs to the student : the tools only add to it, never rewrite it."""
-_SESSION = re.compile(r"^## \d{4}-\d{2}-\d{2} \d{2}:\d{2}[ \t]*$", re.MULTILINE)
-"""The first session of a course log : the notes of a course come before its log."""
 
 
 def _hash(content: str) -> str:
@@ -75,14 +73,10 @@ def notes(body: str) -> str:
 
 
 def ensure_notes(body: str) -> str:
-    """Adds an empty "My notes" section when the note has none : before the session log of a course, at the end of any other note."""
+    """Adds an empty "My notes" section at the end of the note when it has none : it is always the last section."""
     if notes_bounds(body) is not None:
         return body
-    session = _SESSION.search(body)
-    if session is None:
-        return f"{body.rstrip()}\n\n{NOTES_HEADING}\n".lstrip("\n")
-    before, after = body[:session.start()].rstrip(), body[session.start():]
-    return f"{before}\n\n{NOTES_HEADING}\n\n{after}".lstrip("\n")
+    return f"{body.rstrip()}\n\n{NOTES_HEADING}\n".lstrip("\n")
 
 
 def add_to_notes(body: str, text: str, title: str) -> str:

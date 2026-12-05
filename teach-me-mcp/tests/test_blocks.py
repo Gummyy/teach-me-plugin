@@ -38,8 +38,8 @@ def test_a_half_deleted_block_is_written_again():
     assert "Table v1" in body  # left as the student's text
 
 
-def test_the_notes_of_a_course_come_before_its_log():
-    body = blocks.ensure_notes("Views\n\n## 2026-11-22 10:00\n\n- Course created")
-    assert body.index("## ✏️ My notes") < body.index("## 2026-11-22 10:00")
+def test_the_notes_of_a_course_come_after_its_log():
+    body = blocks.ensure_notes("Views\n\n## 🗓️ Previous sessions\n\n### 2026-11-22 10:00\n\n- Course created")
+    assert body.index("### 2026-11-22 10:00") < body.index("## ✏️ My notes")
     moved = blocks.add_to_notes(body, "Old", "Title")
-    assert moved.index("## ✏️ My notes") < moved.index("> Old") < moved.index("## 2026-11-22 10:00")
+    assert moved.index("### 2026-11-22 10:00") < moved.index("## ✏️ My notes") < moved.index("> Old")
