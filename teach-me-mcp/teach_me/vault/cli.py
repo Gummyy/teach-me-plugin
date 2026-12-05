@@ -2,7 +2,7 @@
 
     teach-vault plan <vault> [--check]       rebuild the generated tables of the course notes
     teach-vault check <vault>                what fails in the vault, exit 1 if anything does
-    teach-vault export <vault> <destination> [--force]
+    teach-vault export <vault> <destination> [--force] [--until-day N]
                                              the student vault, then the link checks on it
     teach-vault hook record|stop [--format]  the plugin's hooks, reading the hook event on stdin
     teach-vault init <vault> [--profile] [--scheme]
@@ -79,17 +79,22 @@ def run_check(vault_path: Path) -> int:
     return 1 if errors else 0
 
 
-def run_export(vault_path: Path, destination: Path, force: bool) -> int:
+def run_export(vault_path: Path, destination: Path, force: bool, until_day: int | None = None) -> int:
     from teach_me.vault.check import check_links
     from teach_me.vault.export import ExportError, export
     from teach_me.vault.notes import Vault
 
     try:
-        result = export(vault_path, destination, force)
+        result = export(vault_path, destination, force, until_day)
     except ExportError as error:
         print(error, file=sys.stderr)
         return 1
-    print(f"{result.copied} files copied to {destination}, {result.left_out} teacher notes left out, {result.unlinked} links to them turned into text.")
+    print(f"{result.copied} files copied to {destination}, {result.left_out} teacher notes left out, {result.unlinked} links to notes left out turned into text.")
+    for course, day in result.released.items():
+        print(f"{course}: given out up to day {day}" if day else f"{course}: no day given out yet, every step is planned")
+    if result.held_back:
+        print(f"{len(result.held_back)} quiz(zes) of the days to come, without their questions : {', '.join(result.held_back)}. "
+              "Export again with --until-day <day> as the course goes.")
     student = Vault(destination)
     errors = check_links(student)
     for error in errors:
@@ -173,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     export_parser.add_argument("vault", type=Path)
     export_parser.add_argument("destination", type=Path)
     export_parser.add_argument("--force", action="store_true", help="replace the destination if it exists")
+    export_parser.add_argument("--until-day", type=int, help="the last day given out to the students (default : the last of the course's dates already reached, else none)")
     hook_parser = commands.add_parser("hook", help="the plugin's hooks (PostToolUse, Stop), reading the hook event on stdin")
     hook_parser.add_argument("event", choices=("record", "stop"))
     hook_parser.add_argument("--format", choices=("claude", "antigravity"), default="claude", help="the agent's hook protocol (claude also serves Codex)")
@@ -202,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         return hooks.record(agent=args.format) if args.event == "record" else hooks.stop(agent=args.format)
     if args.command == "check":
         return run_check(args.vault)
-    return run_export(args.vault, args.destination, args.force)
+    return run_export(args.vault, args.destination, args.force, args.until_day)
 
 
 if __name__ == "__main__":

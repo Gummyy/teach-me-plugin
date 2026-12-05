@@ -1,15 +1,154 @@
-"""`teach-vault export` : the student version of a `teach-them` vault."""
+"""`teach-vault export` : the student version of a `teach-them` vault, laid out like a `teach-me` vault.
+
+The students get :
+
+- the notes they may see (see `Note.teacher_only`), without their teacher blocks, and only the steps the teacher chose :
+  the extras and the dropped steps stay in the teacher's vault, and the links to them become text ;
+- the properties of a `teach-me` note : `id`, `title` (and `name` for a course, a project, a skill), the position of each
+  step in the plan as `order`, and a `status` the student moves on (`planned`, then `new` or `assigned`, then `read` or
+  `done`), plus `source: teach-them`, which tells the `teach-me` tools this course is the teacher's ;
+- a "My notes" section at the end of every note ;
+- `Home.md` and the bases of `teach-me`, and `bases/class.base` : the views of a course of the teacher, embedded at the
+  top of its note (next steps, plan, deliverables) instead of the teacher's tables ;
+- `.teach-me/version`, so that the `teach-me` tools take the vault as it is, without migrating it ;
+- the Obsidian settings of a `teach-me` vault, in the colours of the teacher's vault, Home opening first.
+
+The steps of the days still to come are `planned`, and a quiz of such a day holds no question yet : the quizzes are
+handed out on their day. The last day given out is `until_day`, else the last of the course's `dates` already reached,
+else none : export again as the course goes.
+"""
 
 from __future__ import annotations
 
+import re
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
+from typing import Any, Optional
+
+import yaml
 
 from teach_me import obsidian
+from teach_me.database import blocks, dashboards
+from teach_me.database.migrations import current_version
 from teach_me.vault import markdown
 from teach_me.vault.home import BASE as TEACHER_BASE
-from teach_me.vault.notes import Vault, files
+from teach_me.vault.notes import STEPS, Note, Vault, files
+
+SOURCE = "teach-them"
+"""The `source` of every note of a student version : the `teach-me` tools leave these notes as they are."""
+DASHBOARD = "class-dashboard"
+"""The block of views at the top of a course note, in the student version."""
+STUDENT_BASE = "class.base"
+NAMED = ("course", "project", "skill")
+"""The notes that `teach-me` names with a `name` property, as well as a `title`."""
+TO_READ = ("class", "activity", "autonomy")
+"""The steps a student reads or does (`new`, then `read`) ; the others are handed in (`assigned`, then `done`)."""
+LEFT_OUT_BLOCKS = ("extras", "dropped", "plan")
+"""The teacher's tables of a course note, left out of the student version : the views of `class.base` replace them."""
+
+_IN_COURSE = "        - 'file.inFolder(this.file.folder)'"
+_STEPS = "\n".join(f"            - 'type == \"{kind}\"'" for kind in STEPS)
+
+CLASS_BASE = f"""# Written by teach-them : the views of a course prepared by your teacher, embedded in its note with ![[class.base#<view>]].
+# `this` is the course note : its folder holds the notes of the course.
+formulas:
+  step: 'file.asLink(title)'
+  kind: 'if(type == "class", "📖 class", if(type == "activity", "🤸 activity", if(type == "quiz", "❓ quiz", if(type == "autonomy", "🧭 autonomy", if(type == "deliverable", "📦 deliverable", "🎤 presentation")))))'
+  progress: 'if(status == "read" || status == "done" || status == "corrected", "✅ done", if(status == "planned", "⏳ planned", if(status == "new", "📖 to do", "✍️ " + status)))'
+properties:
+  note.order:
+    displayName: "#"
+  note.day:
+    displayName: Day
+  note.half_day:
+    displayName: Half day
+  note.duration:
+    displayName: Minutes
+  formula.step:
+    displayName: Step
+  formula.kind:
+    displayName: Type
+  formula.progress:
+    displayName: Progress
+  note.status:
+    displayName: Status
+  note.description:
+    displayName: Description
+views:
+  - type: table
+    name: Next steps
+    limit: 5
+    filters:
+      and:
+{_IN_COURSE}
+        - or:
+{_STEPS}
+        - or:
+            - 'status == "new"'
+            - 'status == "assigned"'
+            - 'status == "planned"'
+    sort:
+      - property: order
+        direction: ASC
+    order:
+      - day
+      - half_day
+      - formula.step
+      - formula.kind
+      - description
+      - status
+  - type: table
+    name: Plan
+    filters:
+      and:
+{_IN_COURSE}
+        - or:
+{_STEPS}
+    sort:
+      - property: order
+        direction: ASC
+    order:
+      - day
+      - half_day
+      - formula.step
+      - formula.kind
+      - duration
+      - description
+      - formula.progress
+  - type: table
+    name: Deliverables
+    filters:
+      and:
+{_IN_COURSE}
+        - or:
+            - 'type == "deliverable"'
+            - 'type == "presentation"'
+    sort:
+      - property: order
+        direction: ASC
+    order:
+      - day
+      - formula.step
+      - formula.kind
+      - description
+      - status
+"""
+
+CLASS_DASHBOARD = """## 🏃 Next steps
+
+Set a step to *read* (a class, an activity) or *done* (what you hand in) once you went through it, here or in its note.
+
+![[class.base#Next steps]]
+
+## 🗺️ Plan
+
+![[class.base#Plan]]
+
+## 📦 Deliverables
+
+![[class.base#Deliverables]]"""
 
 
 class ExportError(Exception):
@@ -21,6 +160,10 @@ class Exported:
     copied: int
     left_out: int
     unlinked: int
+    released: dict[str, int] = field(default_factory=dict)
+    """The last day given out of each course."""
+    held_back: list[str] = field(default_factory=list)
+    """The quizzes of the days still to come, exported without their questions."""
 
 
 def unlink_removed(text: str, removed: set[str]) -> tuple[str, int]:
@@ -35,9 +178,92 @@ def unlink_removed(text: str, removed: set[str]) -> tuple[str, int]:
     return "".join(pieces) + text[last:], count
 
 
-def export(source: Path, destination: Path, force: bool = False) -> Exported:
-    """Copies the vault without the teacher notes and the teacher blocks. The students get the Obsidian settings of a
-    `teach-me` vault (the student profile), in the colours of the teacher's vault, and their course note opens first.
+def remove_block(text: str, name: str) -> str:
+    """The text without a generated block of `teach-vault plan`, markers included."""
+    return re.sub(rf"^%% {name}:start %%[ \t]*\n.*?^%% {name}:end %%[ \t]*\n?", "", text, flags=re.MULTILINE | re.DOTALL)
+
+
+def remove_empty_sections(body: str) -> str:
+    """The body without the headings that have nothing under them before the next heading of their level or above : what
+    is left of a section whose table was left out. A heading that only holds subsections keeps them."""
+    lines = body.split("\n")
+    changed = True
+    while changed:
+        changed = False
+        for index, line in enumerate(lines):
+            heading = markdown.ATX_HEADING.match(line)
+            if not heading or len(heading.group(1)) < 2:
+                continue
+            following = next((other for other in lines[index + 1 :] if other.strip()), None)
+            next_heading = markdown.ATX_HEADING.match(following) if following is not None else None
+            if following is None or next_heading and len(next_heading.group(1)) <= len(heading.group(1)):
+                end = index + 1
+                while end < len(lines) and not lines[end].strip():
+                    end += 1
+                del lines[index:end]
+                changed = True
+                break
+    return "\n".join(lines)
+
+
+def course_body(body: str) -> str:
+    """The body of a course note for the students : the teacher's tables left out, the sections left empty removed, and
+    the views of `class.base` under the title."""
+    for name in LEFT_OUT_BLOCKS:
+        body = remove_block(body, name)
+    body = remove_empty_sections(body)
+    title = re.search(r"^# .*$", body, re.MULTILINE)
+    position = title.end() if title else 0
+    block = blocks.render(DASHBOARD, CLASS_DASHBOARD)
+    return f"{body[:position].strip()}\n\n{block}\n\n{body[position:].strip()}".strip("\n")
+
+
+def released_day(course: Note, until_day: Optional[int], today: date) -> int:
+    """The last day of a course given out to the students."""
+    if until_day is not None:
+        return until_day
+    dates = course.get("dates")
+    reached = 0
+    for index, value in enumerate(dates if isinstance(dates, list) else [], start=1):
+        day = value if isinstance(value, date) else None
+        if day is None:
+            try:
+                day = date.fromisoformat(str(value))
+            except ValueError:
+                continue
+        if day <= today:
+            reached = index
+    return reached
+
+
+def _status(note: Note, released: int) -> Optional[str]:
+    if note.type not in STEPS:
+        return "active" if note.type == "course" else None
+    if note.day() > released:
+        return "planned"
+    return "new" if note.type in TO_READ else "assigned"
+
+
+def _planned_quiz(note: Note) -> str:
+    return (
+        f"# {note.title}\n\n> [!todo] Planned\n> This quiz is handed out on day {note.get('day', '?')} : "
+        "its questions will be here once your teacher gives them out."
+    )
+
+
+def _student_text(body: str, properties: dict[str, Any]) -> str:
+    frontmatter = yaml.safe_dump(properties, sort_keys=False, allow_unicode=True, width=10_000).strip()
+    return f"---\n{frontmatter}\n---\n\n{blocks.ensure_notes(body.strip())}\n"
+
+
+def _home(today: date) -> str:
+    properties = {"id": "Home", "type": "home", "created_at": today.strftime("%Y-%m-%dT00:00"), "cssclasses": obsidian.css_classes("home")}
+    body = blocks.ensure_notes(blocks.render(dashboards.HOME_BLOCK, dashboards.HOME_DASHBOARD))
+    return f"---\n{yaml.safe_dump(properties, sort_keys=False, allow_unicode=True).strip()}\n---\n\n{body}\n"
+
+
+def export(source: Path, destination: Path, force: bool = False, until_day: Optional[int] = None, today: Optional[date] = None) -> Exported:
+    """Copies the vault for the students, laid out like a `teach-me` vault (see the module).
 
     Raises:
         ExportError: when a teacher block is broken, when the destination is inside the vault, or exists without `force`
@@ -56,22 +282,64 @@ def export(source: Path, destination: Path, force: bool = False) -> Exported:
             raise ExportError(f"{destination} exists. Use --force to replace it.")
         shutil.rmtree(destination)
 
-    teacher = {note.path for note in vault.notes.values() if note.teacher_only}
-    removed = {path.stem for path in teacher}
-    copied = unlinked = 0
+    today = today or date.today()
+    teacher = {note.path for note in vault.notes.values() if note.teacher_only or note.type == "home"}
+    not_chosen = {note.path for note in vault.notes.values() if note.type in (*STEPS, "helper") and note.status in ("proposed", "dropped")}
+    left_out = teacher | not_chosen
+    removed = {path.stem for path in left_out}
+    courses = [note for note in vault.courses() if note.path not in left_out]
+    released = {course.stem: released_day(course, until_day, today) for course in courses}
+    positions = {step.stem: index for course in courses for index, step in enumerate(vault.steps(course, ("chosen",)), start=1)}
+    by_path = {note.path: note for note in vault.notes.values()}
+    result = Exported(0, len(teacher), 0, dict(released))
+
     for path in files(vault.root):
-        if path in teacher or path.relative_to(vault.root).as_posix() == TEACHER_BASE:
+        relative = path.relative_to(vault.root)
+        if path in left_out or relative.as_posix() == TEACHER_BASE:
             continue
-        target = destination / path.relative_to(vault.root)
+        target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        if path.suffix == ".md":
-            text, count = unlink_removed(markdown.remove_teacher_blocks(path.read_text(encoding="utf-8")), removed)
-            target.write_text(text, encoding="utf-8", newline="\n")
-            unlinked += count
-        else:
+        result.copied += 1
+        note = by_path.get(path)
+        if note is None:
             shutil.copy2(path, target)
-        copied += 1
-    courses = [note for note in vault.courses() if note.path not in teacher]
-    home = courses[0].relative if courses else None
-    obsidian.apply(destination, "student", obsidian.current_scheme(vault.root), home=home)
-    return Exported(copied, len(teacher), unlinked)
+            continue
+        if note.error:  # copied as it is, without its teacher blocks : the check of the student vault reports it
+            text, count = unlink_removed(markdown.remove_teacher_blocks(note.text), removed)
+            target.write_text(text, encoding="utf-8", newline="\n")
+            result.unlinked += count
+            continue
+        course = next((c for c in courses if vault.belongs(note, c)), None)
+        day = released[course.stem] if course is not None else 0
+        body = markdown.remove_teacher_blocks(note.body)
+        if note.type == "quiz" and note.status == "chosen" and note.day() > day:
+            body = _planned_quiz(note)
+            result.held_back.append(note.relative)
+        if note.type == "course":
+            body = course_body(body)
+        body, count = unlink_removed(body, removed)
+        result.unlinked += count
+        properties = {"id": note.stem, **{key: value for key, value in note.properties.items() if key != "id"}}
+        if note.type:
+            properties.setdefault("title", note.title)
+            if note.type in NAMED:
+                properties.setdefault("name", note.title)
+            status = _status(note, day)
+            if status:
+                properties["status"] = status
+            elif properties.get("status") == "chosen":
+                del properties["status"]
+            if note.stem in positions:
+                properties["order"] = positions[note.stem]
+            properties["source"] = SOURCE
+        target.write_text(_student_text(body, properties), encoding="utf-8", newline="\n")
+
+    for name, content in {**dashboards.BASES, STUDENT_BASE: CLASS_BASE}.items():
+        (destination / "bases").mkdir(parents=True, exist_ok=True)
+        (destination / "bases" / name).write_text(content, encoding="utf-8", newline="\n")
+    (destination / "Home.md").write_text(_home(today), encoding="utf-8", newline="\n")
+    version = destination / ".teach-me" / "version"
+    version.parent.mkdir(parents=True, exist_ok=True)
+    version.write_text(f"{current_version()}\n", encoding="utf-8", newline="\n")
+    obsidian.apply(destination, "student", obsidian.current_scheme(vault.root))
+    return result

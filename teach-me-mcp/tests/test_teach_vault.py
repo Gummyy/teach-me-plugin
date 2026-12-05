@@ -288,7 +288,7 @@ def test_check_reports_a_duplicate_file_name(vault, capsys):
 
 def test_export_builds_the_student_vault(vault, tmp_path, capsys):
     destination = tmp_path / "student"
-    assert main(["export", str(vault), str(destination)]) == 0
+    assert main(["export", str(vault), str(destination), "--until-day", "3"]) == 0
     assert "Student vault : 11 notes checked, 0 failure(s)." in capsys.readouterr().out
 
     assert not (destination / "courses/sql/instructions/instructions-day-1.md").exists()
@@ -299,6 +299,65 @@ def test_export_builds_the_student_vault(vault, tmp_path, capsys):
     assert "## Instructions for the students" in quiz and "Expected outcome" not in quiz and "teacher:" not in quiz
     course = (destination / COURSE).read_text(encoding="utf-8")
     assert "For the teacher" not in course and "[[helper-cheat-sheet|Cheat sheet]]" in course
+
+
+def test_export_lays_the_student_vault_out_like_a_teach_me_vault(vault, tmp_path, capsys):
+    import yaml
+
+    from teach_me.database import dashboards
+    from teach_me.database.migrations import current_version
+
+    destination = tmp_path / "student"
+    edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\nThen [[activity-joins-kata|the kata]].")
+    assert main(["export", str(vault), str(destination), "--until-day", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "sql: given out up to day 1" in out and "courses/sql/exams/quiz-day-2-recall.md" in out
+
+    def note(path: str) -> tuple[dict, str]:
+        text = (destination / path).read_text(encoding="utf-8")
+        _, raw, body = text.split("---\n", 2)
+        return yaml.safe_load(raw), body.strip("\n")
+
+    assert (destination / ".teach-me/version").read_text() == f"{current_version()}\n"
+    assert {path.name for path in (destination / "bases").iterdir()} == {*dashboards.BASES, "class.base"}
+    home, body = note("Home.md")
+    assert home["type"] == "home" and "![[home.base#Courses]]" in body and "## ✏️ My notes" in body
+
+    course, body = note(COURSE)
+    assert course["name"] == course["title"] == "SQL in three days" and course["status"] == "active" and course["source"] == "teach-them"
+    assert body.startswith("# SQL in three days\n\n%% teach-me:class-dashboard start %%") and "![[class.base#Plan]]" in body
+    assert "%% plan:start %%" not in body and "%% extras:start %%" not in body and "[[skill-select" in body  # the skills table stays
+    assert "## Plan" not in body and "## Extra activities" not in body and "## Helpers" in body
+    assert body.rstrip().endswith("## ✏️ My notes")
+
+    select, _ = note("courses/sql/classes/class-select.md")
+    assert (select["id"], select["title"], select["status"], select["order"]) == ("class-select", "SELECT in a nutshell", "new", 1)
+    joins, body = note("courses/sql/classes/class-joins.md")
+    assert joins["status"] == "planned" and joins["order"] == 3 and "Then the kata." in body
+    quiz, body = note("courses/sql/exams/quiz-day-2-recall.md")
+    assert quiz["status"] == "planned" and "handed out on day 2" in body and "Instructions for the students" not in body
+    skill, _ = note("skills/skill-select.md")
+    assert skill["name"] == "Write a SELECT query" and "status" not in skill
+    assert not (destination / "courses/sql/activities/activity-joins-kata.md").exists()  # an extra, not chosen
+
+
+def test_export_removes_the_sections_left_empty_only():
+    from teach_me.vault.export import remove_empty_sections
+
+    body = "# T\n\n## Plan\n\n\n## Projects\n\n### A\n\ntext\n\n## Extras\n\n### Empty\n\n## End\n"
+    assert remove_empty_sections(body) == "# T\n\n## Projects\n\n### A\n\ntext\n"
+
+
+def test_export_gives_out_the_days_whose_date_has_come(vault, tmp_path):
+    from datetime import date
+
+    from teach_me.vault.export import export
+
+    edit(vault, COURSE, "dates: []", "dates:\n  - 2027-01-11\n  - 2027-01-13\n  - 2027-01-15")
+    result = export(vault, tmp_path / "student", today=date(2027, 1, 13))
+    assert result.released == {"course-sql": 2} and result.held_back == []
+    assert "status: assigned" in (tmp_path / "student/courses/sql/exams/quiz-day-2-recall.md").read_text(encoding="utf-8")
+    assert export(vault, tmp_path / "student", force=True, today=date(2027, 1, 1)).released == {"course-sql": 0}
 
 
 def test_the_teacher_profile_is_checked_but_never_exported(vault, tmp_path, capsys):
@@ -451,7 +510,7 @@ def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(
     assert json.loads((settings / "workspace.json").read_text()) != {}  # the layout of a new vault, not the teacher's
     assert json.loads((settings / "core-plugins.json").read_text())["slides"] is False  # the student profile, not the teacher's
     assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-plum"]
-    assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "courses/sql/course-sql.md"
+    assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "Home.md"
 
 
 def test_check_warns_about_the_layout_and_plan_puts_the_tables_right(vault, capsys):

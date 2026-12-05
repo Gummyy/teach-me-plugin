@@ -75,7 +75,7 @@ flowchart LR
 6. **The notes** : write the course note first, then every step, then the instructions and the practical helpers (see [what to write](references/writing_the_content.md)).
 7. **The review** : check the result against the [checklist](#before-saying-its-done), run `teach-vault check` for its warnings, and tell the teacher, in a few lines, what you wrote, what deserves their attention, and the corrections postponed with a `> [!todo]`.
 
-The teacher may stop at any step and come back later : before going further, run `teach-vault plan` on the vault (the teacher may have edited the notes in Obsidian), read the course note and the notes it links to, and continue from there. When the teacher asks for the student version, run `teach-vault export` into a folder they name, never inside their vault (see [the vault scripts](references/vault_layout.md#the-vault-scripts)).
+The teacher may stop at any step and come back later : before going further, run `teach-vault plan` on the vault (the teacher may have edited the notes in Obsidian), read the course note and the notes it links to, and continue from there. When the teacher asks for the student version, run `teach-vault export` into a folder they name, never inside their vault, with `--until-day` when the course has no `dates` yet and some days already took place (see [the vault scripts](references/vault_layout.md#the-vault-scripts)).
 
 > [!Important] Active learning first
 > Students learn by doing, discussing and explaining, not by listening. Keep classes short and always followed by something the students do. In every activity half day, the students should spend more time active than listening.
