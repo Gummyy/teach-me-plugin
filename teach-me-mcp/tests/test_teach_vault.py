@@ -44,6 +44,30 @@ def test_links_ignore_code_and_parse_aliases_and_headings():
     assert found == [("a", None, None), ("c", "Head", "Alias"), ("d.png", None, None), ("", "Local", None)]
 
 
+def test_teacher_blocks_are_removed_indented_or_unclosed():
+    text = "a\n- item\n\t%% teacher:start %%\n\tsecret 1\n\t%% teacher:end %%\nb\n%% teacher:start %%\nsecret 2\n"
+    assert markdown.remove_teacher_blocks(text) == "a\n- item\nb\n"
+    assert [text[start:end].count("secret") for start, end in markdown.teacher_spans(text)] == [1, 1]
+
+
+def test_teacher_marker_issues():
+    assert markdown.teacher_marker_issues("%% teacher:start %%\nx\n%% teacher:end %%\n") == []
+    assert markdown.teacher_marker_issues("- item\n  %% teacher:start %%\n  x\n  %% teacher:end %%\n") == []  # in a list item
+    issues = markdown.teacher_marker_issues("See %% teacher:start %%\n%%teacher:end%%\n%% teacher:start %%\n%% teacher:start %%\n", first_line=10)
+    assert issues[0].startswith("line 10 : `See %% teacher:start %%`") and issues[1].startswith("line 11 : `%%teacher:end%%`")
+    assert issues[2].startswith("line 13 : a teacher block starts inside the one of line 12")
+    assert issues[3].startswith("line 13 : this teacher block is never closed")
+    assert markdown.teacher_marker_issues("%% teacher:end %%\n```\n%% teacher:start %%\n```\n") == ["line 1 : `%% teacher:end %%` closes no teacher block"]
+
+
+def test_the_layout_is_checked_inside_a_teacher_block_but_not_inside_a_generated_one():
+    teacher = "%% teacher:start %%\n\n**Questions**\n\n%% teacher:end %%\n"
+    generated = "%% plan:start %%\n\n**Questions**\n\n%% plan:end %%\n%% teach-me:home start %%\n\n**Questions**\n\n%% teach-me:home end 1a2b3c4d %%\n"
+    assert len(markdown.layout_issues(teacher)) == 1
+    assert markdown.layout_issues(generated) == []
+    assert len(markdown.layout_issues("%% teacher:start %%\n\n**A**\n\n%% plan:end %%\n")) == 1  # not a pair : checked
+
+
 def test_title_keeps_inline_code():
     assert markdown.title("# Write an `AGENTS.md`\n", "x") == "Write an `AGENTS.md`"
 
@@ -171,6 +195,14 @@ def test_check_reports_a_teacher_link_outside_a_teacher_block(vault, capsys):
     edit(vault, COURSE, "- [[helper-cheat-sheet|Cheat sheet]]", "- [[helper-cheat-sheet|Cheat sheet]]\n- [[instructions-day-1]]")
     code, out = check(vault, capsys)
     assert code == 1 and "course-sql.md: [[instructions-day-1]] → instructions-day-1 is a teacher note" in out
+
+
+def test_check_reports_a_broken_teacher_block_and_export_refuses_it(vault, tmp_path, capsys):
+    edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\n%% teacher:start %%\nThe answer.\n")
+    code, out = check(vault, capsys)
+    assert code == 1 and "class-joins.md: line" in out and "this teacher block is never closed" in out
+    assert main(["export", str(vault), str(tmp_path / "student")]) == 1
+    assert "Some teacher blocks are broken" in capsys.readouterr().err and not (tmp_path / "student").exists()
 
 
 def test_check_reports_an_invalid_frontmatter(vault, capsys):

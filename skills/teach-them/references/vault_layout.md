@@ -61,7 +61,7 @@ A step is a class, an activity, a quiz, an autonomy, a deliverable or a presenta
 
 ## What the students see
 
-Every note says who may see it with its `audience` property. A student note keeps the parts for the teacher between two lines, `%% teacher:start %%` and `%% teacher:end %%` : Obsidian hides these comments in reading view, and the student version of the course leaves the block out.
+Every note says who may see it with its `audience` property. A student note keeps the parts for the teacher between two lines, `%% teacher:start %%` and `%% teacher:end %%`, each alone on its line (indented inside a list item if needed) : Obsidian hides these two comments in reading view, not what is between them, and the student version of the course leaves the block out. `teach-vault check` fails on a marker inside a sentence or misspelt, a block opened inside another one, and a block never closed; `teach-vault export` refuses to run until they are fixed.
 
 | Object | The students see |
 | --- | --- |

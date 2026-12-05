@@ -56,6 +56,16 @@ def teacher_links(vault: Vault) -> list[str]:
     return errors
 
 
+def teacher_markers(vault: Vault) -> list[str]:
+    """Every teacher block is well formed : a broken one shows the teacher's text to the students, or hides theirs."""
+    return [
+        f"{note.relative}: {issue}"
+        for note in sorted(vault.notes.values(), key=lambda n: n.relative)
+        if not note.error
+        for issue in markdown.teacher_marker_issues(note.body, note.first_body_line)
+    ]
+
+
 def unevaluated_skills(vault: Vault) -> list[str]:
     errors = []
     for course in vault.courses():
@@ -154,7 +164,7 @@ def plan_warnings(vault: Vault) -> list[str]:
 
 
 def check(vault: Vault) -> list[str]:
-    return note_errors(vault) + broken_links(vault) + teacher_links(vault) + unevaluated_skills(vault) + missing_recalls(vault) + missing_sections(vault)
+    return note_errors(vault) + teacher_markers(vault) + broken_links(vault) + teacher_links(vault) + unevaluated_skills(vault) + missing_recalls(vault) + missing_sections(vault)
 
 
 def check_links(vault: Vault) -> list[str]:

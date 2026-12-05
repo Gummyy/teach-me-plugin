@@ -17,7 +17,11 @@ FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$", re.MULTILINE | re
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 LINK = re.compile(r"!?\[\[([^\]\n]+?)\]\]")
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
-TEACHER_BLOCK = re.compile(r"^%% teacher:start %%[ \t]*$.*?^%% teacher:end %%[ \t]*$\n?", re.MULTILINE | re.DOTALL)
+TEACHER_BLOCK = re.compile(r"^[ \t]*%% teacher:start %%[ \t]*$.*?^[ \t]*%% teacher:end %%[ \t]*$\n?", re.MULTILINE | re.DOTALL)
+"""A teacher block : its markers alone on their lines, indented or not (a block inside a list item)."""
+UNCLOSED_TEACHER_BLOCK = re.compile(r"^[ \t]*%% teacher:start %%[ \t]*$.*\Z", re.MULTILINE | re.DOTALL)
+"""What follows a start marker that no end marker closes : the teacher's too, to the end of the note."""
+TEACHER_MARKER = re.compile(r"%%[ \t]*teacher[ \t]*:[ \t]*(start|end)[ \t]*%%", re.IGNORECASE)
 TEACHER_START = "%% teacher:start %%"
 TEACHER_END = "%% teacher:end %%"
 
@@ -91,12 +95,42 @@ def headings(text: str) -> set[str]:
 
 
 def teacher_spans(text: str) -> list[tuple[int, int]]:
-    """The (start, end) offsets of the teacher blocks of a note."""
-    return [(m.start(), m.end()) for m in TEACHER_BLOCK.finditer(text)]
+    """The (start, end) offsets of the teacher blocks of a note, an unclosed one running to the end of the note."""
+    spans = [(m.start(), m.end()) for m in TEACHER_BLOCK.finditer(text)]
+    rest = UNCLOSED_TEACHER_BLOCK.search(TEACHER_BLOCK.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text))
+    return spans + ([(rest.start(), rest.end())] if rest else [])
 
 
 def remove_teacher_blocks(text: str) -> str:
-    return TEACHER_BLOCK.sub("", text)
+    """The text without its teacher blocks. A start marker that nothing closes hides the rest of the note : a forgotten end
+    marker must never show the teacher's text to the students."""
+    return UNCLOSED_TEACHER_BLOCK.sub("", TEACHER_BLOCK.sub("", text))
+
+
+def teacher_marker_issues(body: str, first_line: int = 1) -> list[str]:
+    """What breaks the teacher blocks of a note, as Obsidian and the student version read them : a marker that isn't alone on
+    its line (in a sentence, misspelt), a block opened inside another one, an end marker without a start, a block never
+    closed. `first_line` is the number of the first line of `body` in its file. Code is left out."""
+    issues, opened = [], None
+    for number, line in enumerate(_blank_code(body).split("\n"), start=first_line):
+        found = TEACHER_MARKER.search(line)
+        if not found:
+            continue
+        kind = found.group(1).lower()
+        if line.strip() != f"%% teacher:{kind} %%":
+            issues.append(f"line {number} : `{line.strip()}` : a teacher marker is alone on its line, written `%% teacher:{kind} %%`")
+            continue
+        if kind == "start":
+            if opened is not None:
+                issues.append(f"line {number} : a teacher block starts inside the one of line {opened} : close it first with `{TEACHER_END}`")
+            opened = number
+        elif opened is None:
+            issues.append(f"line {number} : `{TEACHER_END}` closes no teacher block")
+        else:
+            opened = None
+    if opened is not None:
+        issues.append(f"line {opened} : this teacher block is never closed : add `{TEACHER_END}` where it ends (until then, the students don't see the rest of the note)")
+    return issues
 
 
 def title(body: str, default: str) -> str:
@@ -117,13 +151,21 @@ TABLE_SEPARATOR = re.compile(r"^\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*
 ATX_HEADING = re.compile(r"^(#{1,6})[ \t]+\S")
 BOLD_LINE = re.compile(r"^(\*\*|__)(?![^*_\n]*:[ \t]*\1)[^*_\n]+\1[ \t]*$")
 """A line of bold text alone, but not a label ending with a colon (`**Your answer :**`), which introduces what follows."""
-GENERATED_BLOCK = re.compile(r"(^%%[^\n]*\bstart\b[^\n]*%%[ \t]*\n)(.*?)(^%%[^\n]*\bend\b[^\n]*%%[ \t]*$)", re.MULTILINE | re.DOTALL)
-"""A block the tools generate, between `%% <name> start %%` (or `:start`) and its end comment : its content is theirs."""
+TEACH_THEM_BLOCKS = ("plan", "extras", "skills", "dropped", "day")
+"""The blocks `teach-vault plan` generates, between `%% <name>:start %%` and `%% <name>:end %%`."""
+GENERATED_BLOCKS = (
+    re.compile(r"(^%% teach-me:([\w-]+) start %%[ \t]*\n)(.*?)(^%% teach-me:\2 end[^\n%]*%%[ \t]*$)", re.MULTILINE | re.DOTALL),
+    re.compile(rf"(^%% ({'|'.join(TEACH_THEM_BLOCKS)}):start %%[ \t]*\n)(.*?)(^%% \2:end %%[ \t]*$)", re.MULTILINE | re.DOTALL),
+)
+"""The blocks the tools generate, named : the teach-me ones (`%% teach-me:<name> start %%`) and the teach-them ones. Their
+content is the tools', never the author's. A teacher block isn't one of them : the teacher writes its content."""
 
 
 def _blank_generated(text: str) -> str:
     """The text with the content of the generated blocks (not their comments) replaced by spaces, keeping its lines."""
-    return GENERATED_BLOCK.sub(lambda m: m.group(1) + re.sub(r"[^\n]", " ", m.group(2)) + m.group(3), text)
+    for pattern in GENERATED_BLOCKS:
+        text = pattern.sub(lambda m: m.group(1) + re.sub(r"[^\n]", " ", m.group(3)) + m.group(4), text)
+    return text
 
 
 def _table_starts(lines: list[str]) -> list[int]:

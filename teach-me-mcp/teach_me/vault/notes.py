@@ -49,6 +49,11 @@ class Note:
     def status(self) -> str:
         return str(self.properties.get("status") or "")
 
+    @property
+    def first_body_line(self) -> int:
+        """The number, in the file, of the first line of the body : the frontmatter comes before it."""
+        return self.text[: len(self.text) - len(self.body)].count("\n") + 1
+
     @cached_property
     def title(self) -> str:
         return markdown.title(self.body, self.stem)

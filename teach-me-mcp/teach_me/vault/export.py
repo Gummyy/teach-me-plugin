@@ -39,9 +39,14 @@ def export(source: Path, destination: Path, force: bool = False) -> Exported:
     `teach-me` vault (the student profile), in the colours of the teacher's vault, and their course note opens first.
 
     Raises:
-        ExportError: when the destination is inside the vault, or exists without `force`
+        ExportError: when a teacher block is broken, when the destination is inside the vault, or exists without `force`
     """
     vault = Vault(source)
+    from teach_me.vault.check import teacher_markers
+
+    broken = teacher_markers(vault)
+    if broken:
+        raise ExportError("Some teacher blocks are broken : the students could see the teacher's text. Fix them first :\n" + "\n".join(f"- {line}" for line in broken))
     destination = destination.resolve()
     if destination == vault.root or vault.root in destination.parents:
         raise ExportError("The destination must be outside the teacher's vault.")
