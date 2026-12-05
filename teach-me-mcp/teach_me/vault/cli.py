@@ -45,6 +45,11 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
     styled = add_css_classes(Vault(vault_path))
     if styled:
         print(f"cssclasses added to {len(styled)} note(s) : {', '.join(styled)}")
+    from teach_me.vault.home import HOME, write_home
+
+    if (vault_path / HOME).is_file():
+        for change in write_home(vault_path):
+            print(f"written : {change}")
     tables = blank_lines_before_tables(Vault(vault_path))
     if tables:
         print(f"blank line put back before a table in {len(tables)} note(s) : {', '.join(tables)}")
@@ -98,6 +103,10 @@ def run_init(vault_path: Path, profile: str, scheme: str | None) -> int:
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1
+    if profile == "teacher":
+        from teach_me.vault.home import write_home
+
+        changes += write_home(vault_path)
     for change in changes:
         print(f"written : {change}")
     print(f"{vault_path} : the {profile} settings and the '{obsidian.current_scheme(vault_path)}' colours. "

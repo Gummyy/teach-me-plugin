@@ -378,9 +378,31 @@ def test_init_writes_the_teacher_settings_and_scheme_changes_the_colours(vault, 
     settings = vault / ".obsidian"
     assert json.loads((settings / "core-plugins.json").read_text())["slides"] is True
     assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-bear"]
-    assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "teacher.md"
+    assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "Home.md"
     assert main(["scheme", str(vault), "ocean"]) == 0
     assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-ocean"]
+
+
+def test_init_writes_the_teachers_home_which_plan_keeps_and_export_leaves_out(vault, tmp_path, capsys):
+    assert main(["init", str(vault)]) == 0
+    home = (vault / "Home.md").read_text(encoding="utf-8")
+    assert "audience: teacher" in home and "![[teacher.base#Plan]]" in home and "![[teacher.base#Extra activities]]" in home
+    assert "[[teacher|" not in home  # no profile yet
+    assert "status == \"proposed\"" in (vault / "bases/teacher.base").read_text(encoding="utf-8")
+    code, out = check(vault, capsys)
+    assert code == 0, out
+
+    edit(vault, "Home.md", "## ✏️ My notes", "## ✏️ My notes\n\nRemember the projector.")
+    (vault / "teacher.md").write_text("---\ntype: teacher\naudience: teacher\n---\n\n# Profile\n", encoding="utf-8")
+    assert main(["plan", str(vault)]) == 0
+    home = (vault / "Home.md").read_text(encoding="utf-8")
+    assert "[[teacher|🧑‍🏫 Your profile]]" in home and "Remember the projector." in home
+    capsys.readouterr()
+    assert main(["init", str(vault)]) == 0
+    assert "written : Home.md" not in capsys.readouterr().out  # up to date : left as is
+
+    assert main(["export", str(vault), str(tmp_path / "student")]) == 0
+    assert not (tmp_path / "student/bases/teacher.base").exists()
 
 
 def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(vault, tmp_path, capsys):

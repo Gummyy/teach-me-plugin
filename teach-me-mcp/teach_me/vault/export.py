@@ -8,6 +8,7 @@ from pathlib import Path
 
 from teach_me import obsidian
 from teach_me.vault import markdown
+from teach_me.vault.home import BASE as TEACHER_BASE
 from teach_me.vault.notes import Vault, files
 
 
@@ -59,7 +60,7 @@ def export(source: Path, destination: Path, force: bool = False) -> Exported:
     removed = {path.stem for path in teacher}
     copied = unlinked = 0
     for path in files(vault.root):
-        if path in teacher:
+        if path in teacher or path.relative_to(vault.root).as_posix() == TEACHER_BASE:
             continue
         target = destination / path.relative_to(vault.root)
         target.parent.mkdir(parents=True, exist_ok=True)

@@ -370,7 +370,7 @@ class Profile:
 
 PROFILE: dict[str, Profile] = {
     "student": Profile("student", "Home.md", CORE_PLUGINS, HOTKEYS),
-    "teacher": Profile("teacher", "teacher.md", TEACHER_CORE_PLUGINS, TEACHER_HOTKEYS),
+    "teacher": Profile("teacher", "Home.md", TEACHER_CORE_PLUGINS, TEACHER_HOTKEYS),
 }
 
 GITIGNORE = [".obsidian/workspace*.json", ".trash/", "_drafts/", ".teach-me/lock"]
@@ -593,7 +593,7 @@ def apply(root: Path, profile: str = "student", scheme: Optional[str] = None, ho
     """Writes the settings of `profile` into the vault at `root`, keeping every setting of the user.
 
     `scheme` changes the colours ; None keeps the scheme of the vault (the default one in a new vault).
-    `home` is the note that opens with the vault, relative to it ; None : the profile's (`Home.md`, `teacher.md`).
+    `home` is the note that opens with the vault, relative to it ; None : the profile's (`Home.md`).
     Returns the files written, relative to the vault.
     """
     if profile not in PROFILE:
