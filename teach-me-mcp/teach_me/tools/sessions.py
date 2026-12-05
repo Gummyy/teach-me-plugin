@@ -19,6 +19,13 @@ OFFER_OBSIDIAN = (
 )
 
 
+TEACHER_COURSES = (
+    "The vault also holds courses prepared by the student's teacher (`teacher_courses`, exported by teach-them) : the tools don't manage them, "
+    "and they are not the student's own courses. When the student wants to work on one, read its course note (its next steps) and the notes of "
+    "its steps, help them as their tutor, and remind them to set a step to read or done in Obsidian once they went through it."
+)
+
+
 def start_session(interface: Interface, user: Optional[str] = None, course: Optional[str] = None) -> dict:
     """Starts a teaching session : call it first, in every conversation. It does the lookups you would do one by one, and tells you what to do next.
 
@@ -30,9 +37,11 @@ def start_session(interface: Interface, user: Optional[str] = None, course: Opti
         course (Optional[str]): The slug of the course to continue. Defaults to None.
 
     Returns:
-        dict: {"interface", "vault", "obsidian", "user", "preferences", "courses", "course", "next_step"} : the folder of the vault, whether it has the Obsidian settings of teach-me (see setup_obsidian), the student, their preferences for this interface (general ones merged with the interface's ones), their courses, the state of the course (as returned by get_course_state) and what to do next
+        dict: {"interface", "vault", "obsidian", "user", "preferences", "courses", "course", "next_step"}, and "teacher_courses" when the vault holds courses prepared by a teacher ({"slug", "name", "path"}, not managed by the tools) : the folder of the vault, whether it has the Obsidian settings of teach-me (see setup_obsidian), the student, their preferences for this interface (general ones merged with the interface's ones), their courses, the state of the course (as returned by get_course_state) and what to do next
     """
     result = _start_session(interface, user, course)
+    if result.get("teacher_courses") and result.get("course") is None:
+        result["next_step"] = f"{result['next_step']} {TEACHER_COURSES}"
     state = result["obsidian"]
     if not state["set_up"] and not state["declined"] and result.get("user"):
         result["next_step"] = f"{result['next_step']} {OFFER_OBSIDIAN}"
@@ -43,6 +52,9 @@ def _start_session(interface: Interface, user: Optional[str], course: Optional[s
     if interface not in INTERFACES:
         raise ToolError(f"Unknown interface '{interface}'. Use one of : {', '.join(INTERFACES)}.")
     result: dict = {"interface": interface, "vault": str(vault.vault_path()), "obsidian": obsidian_state(), "user": None, "preferences": {}, "courses": [], "course": None}
+    teachers = objects.teacher_courses()
+    if teachers:
+        result["teacher_courses"] = teachers
     moved = renames.restore()  # first : the tools find the notes by their names
     if moved:
         vault.warn(f"Put back the notes the student renamed or moved in Obsidian, nothing to do : {'; '.join(moved)}.")

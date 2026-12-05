@@ -163,7 +163,7 @@ def plan_notes() -> list[str]:
             metadata.setdefault("started_at", metadata.get("created_at"))
             vault.write(document)
         plans.write_plan(slug, steps)
-        course = objects.get_course(slug)
+        course = objects.get_course(slug, teacher=True)
         course.metadata.pop("plan", None)
         for heading in (PLAN_HEADING, CONTENT_HEADING):
             bounds = _section(course.body, heading)

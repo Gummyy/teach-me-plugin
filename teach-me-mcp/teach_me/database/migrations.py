@@ -19,6 +19,8 @@ import shutil
 from pathlib import Path
 from typing import Callable
 
+from teach_me.database import objects
+from teach_me.vault import markdown
 from teach_me.database import migration_1, migration_2, migration_3, migration_4, migration_5, migration_6, migration_7, migration_8, vault
 from teach_me.errors import ToolError
 
@@ -100,18 +102,40 @@ def _backup() -> Path:
     return target
 
 
+def _teacher_notes() -> dict[Path, str]:
+    """The notes of the courses prepared by a teacher (`source: teach-them`), with their text : a migration never changes them."""
+    root = vault.vault_path()
+    notes = {}
+    for folder in DATA_FOLDERS:
+        for path in (root / folder).rglob("*.md") if (root / folder).is_dir() else []:
+            text = path.read_text(encoding="utf-8")
+            raw = markdown.split_frontmatter(text)[0] or ""
+            if any(line.strip().replace('"', "").replace("'", "") == f"source: {objects.TEACHER_SOURCE}" for line in raw.splitlines()):
+                notes[path] = text
+    return notes
+
+
 def migrate() -> dict:
-    """Brings the vault to the current version. Returns {"from", "to", "backup", "changes"}."""
+    """Brings the vault to the current version. Returns {"from", "to", "backup", "changes"}.
+
+    The notes of the courses prepared by a teacher are put back as they were : they follow the versions of `teach-them`
+    (`teach-vault export` writes them in the current format), not those of the student's vault."""
     version, current = vault_version(), current_version()
     if version > current:
         check_current()
     if version == current:
         return {"from": version, "to": current, "backup": None, "changes": []}
     backup = _backup()
+    teacher = _teacher_notes()
     changes: list[str] = []
     for number in range(version, current):
         changes += MIGRATIONS[number]()
         _write_version(number + 1)
+    for path, text in teacher.items():
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            vault.write_text(path, text)
+    kept = {vault.relative(path) for path in teacher}
+    changes = [change for change in changes if change.split(" : ")[0].strip() not in kept]
     return {"from": version, "to": current, "backup": vault.relative(backup), "changes": changes}
 
 

@@ -440,12 +440,16 @@ def refresh_derived(user: str) -> list[str]:
 # --------------------------------------------------------------------------- #
 
 
-def get_course(course: str, user: Optional[str] = None) -> Document:
-    """The note of a course. When it doesn't exist, the error lists the courses of `user` (of every user when None)."""
+def get_course(course: str, user: Optional[str] = None, teacher: bool = False) -> Document:
+    """The note of a course. When it doesn't exist, the error lists the courses of `user` (of every user when None).
+    A course prepared by a teacher is refused, unless `teacher` : the tools don't manage it."""
     path = course_file(course)
     if not path.is_file():
         raise ToolError(f"Unknown course '{course}'. Known courses : {_known(course_slug(document) for document in iter_courses(user))}. {HINTS['course']}")
-    return vault.read(path)
+    document = vault.read(path)
+    if not teacher:
+        refuse_teacher_course(document)
+    return document
 
 
 def course_slug(document: Document) -> str:
@@ -458,6 +462,34 @@ def iter_courses(user: Optional[str] = None) -> Iterator[Document]:
     for document in vault.read_all(paths):
         if _owned_by(document, user):
             yield document
+
+
+TEACHER_SOURCE = "teach-them"
+"""The `source` of the notes of a course prepared by a teacher with `teach-them` and exported for the students : the tools
+never change them (see `migrations.migrate`), and show these courses apart (see `teacher_courses`)."""
+
+
+def from_teacher(document: Document) -> bool:
+    """Whether a note comes from a course prepared by a teacher (`teach-vault export`)."""
+    return str(document.metadata.get("source") or "") == TEACHER_SOURCE
+
+
+def teacher_courses() -> list[dict]:
+    """The courses prepared by a teacher in the vault : {"slug", "name", "path"}, the path of the course note relative to the vault."""
+    return [
+        {"slug": course_slug(document), "name": str(document.metadata.get("name") or course_slug(document)), "path": vault.relative(document.path)}
+        for document in iter_courses()
+        if from_teacher(document)
+    ]
+
+
+def refuse_teacher_course(document: Document) -> None:
+    """Raises a ToolError for a course prepared by a teacher : the tools don't manage it."""
+    if from_teacher(document):
+        raise ToolError(
+            f"'{course_slug(document)}' is a course prepared by the student's teacher (teach-them) : the teach-me tools don't manage it. "
+            f"Read its notes ({vault.relative(document.path)}, then the steps of its plan) to help the student, and keep their own courses separate."
+        )
 
 
 def last_activity(document: Document) -> Optional[datetime]:
