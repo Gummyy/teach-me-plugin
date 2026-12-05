@@ -1,5 +1,7 @@
 """teach_me.obsidian : the Obsidian settings of a vault, which never overwrite the user's."""
 
+import colorsys
+import itertools
 import json
 
 import pytest
@@ -150,3 +152,54 @@ def test_the_git_settings_of_the_user_are_kept(tmp_path):
     obsidian.apply(tmp_path)
     git = read(tmp_path, "plugins/obsidian-git/data.json")
     assert git["autoPullInterval"] == 10 and git["commitMessage"] == "mine" and git["disablePush"] is False
+
+
+def _hls(color):
+    return colorsys.rgb_to_hls(*(value / 255 for value in obsidian.rgb(color)))
+
+
+@pytest.mark.parametrize("name", list(obsidian.SCHEMES))
+def test_the_light_colours_are_vivid_and_far_apart(name):
+    colours = obsidian.SCHEMES[name].light.colors
+    for slot, colour in colours.items():
+        assert _hls(colour)[2] >= 0.4, f"{name} {slot} : too grey on a light background"
+    hues = {slot: _hls(colour)[0] * 360 for slot, colour in colours.items()}
+    for first, second in itertools.combinations(hues, 2):
+        gap = abs(hues[first] - hues[second])
+        assert min(gap, 360 - gap) >= 25, f"{name} : {first} and {second} look alike"
+
+
+def test_links_take_the_colour_of_the_note_they_lead_to():
+    snippet = obsidian.snippet_css()
+    for kind, slot in obsidian.TYPES.items():
+        if slot and kind not in ("home", "course"):
+            assert f'[data-href^="{kind}-"], [data-href*="/{kind}-"]' in snippet and f"--tm-link: var(--tm-{slot})" in snippet, kind
+
+
+def test_a_new_vault_gets_a_coloured_local_graph_in_its_sidebar(tmp_path):
+    obsidian.apply(tmp_path)
+    layout = read(tmp_path, "workspace.json")
+    graph = layout["right"]["children"][0]["children"][0]["state"]
+    assert graph["type"] == "localgraph" and graph["state"]["options"]["colorGroups"] == obsidian.graph_groups(obsidian.SCHEMES["bear"])
+    assert layout["main"]["children"][0]["children"][0]["state"]["state"]["file"] == "Home.md"
+    (tmp_path / ".obsidian" / "workspace.json").write_text('{"main": {}}', encoding="utf-8")
+    assert ".obsidian/workspace.json" not in obsidian.apply(tmp_path, scheme="ocean")  # Obsidian's own, once it ran
+
+
+def test_the_former_local_graph_hotkey_gives_way_to_the_sidebar(tmp_path):
+    (tmp_path / ".obsidian").mkdir()
+    (tmp_path / ".obsidian" / "hotkeys.json").write_text(json.dumps(obsidian.FORMER_HOTKEYS), encoding="utf-8")
+    obsidian.apply(tmp_path)
+    hotkeys = read(tmp_path, "hotkeys.json")
+    assert "graph:open-local" not in hotkeys and hotkeys["app:toggle-right-sidebar"] == [{"modifiers": ["Mod", "Shift"], "key": "G"}]
+    mine = {"graph:open-local": [{"modifiers": ["Alt"], "key": "G"}]}
+    (tmp_path / ".obsidian" / "hotkeys.json").write_text(json.dumps(mine), encoding="utf-8")
+    obsidian.apply(tmp_path)
+    assert read(tmp_path, "hotkeys.json")["graph:open-local"] == mine["graph:open-local"]
+
+
+def test_the_setup_reference_holds_the_script_of_the_local_graph():
+    from pathlib import Path
+
+    setup = (Path(__file__).resolve().parents[2] / "skills" / "shared" / "setup.md").read_text(encoding="utf-8")
+    assert f'eval code="{obsidian.LOCAL_GRAPH_SCRIPT}"' in setup and '"' not in obsidian.LOCAL_GRAPH_SCRIPT

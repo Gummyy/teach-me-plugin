@@ -196,7 +196,7 @@ def test_export_builds_the_student_vault(vault, tmp_path, capsys):
     assert "Student vault : 11 notes checked, 0 failure(s)." in capsys.readouterr().out
 
     assert not (destination / "courses/sql/instructions/instructions-day-1.md").exists()
-    assert not (destination / ".obsidian/workspace.json").exists()
+    assert "localgraph" in (destination / ".obsidian/workspace.json").read_text(encoding="utf-8")  # a layout of its own, not the teacher's
     assert (destination / ".obsidian/app.json").exists()
     assert (destination / "courses/sql/helpers/cheat-sheet/queries.sql").exists()
     quiz = (destination / "courses/sql/exams/quiz-day-2-recall.md").read_text(encoding="utf-8")
@@ -294,7 +294,7 @@ def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(
     (vault / ".obsidian" / "workspace.json").write_text("{}")
     assert main(["export", str(vault), str(tmp_path / "students")]) == 0
     settings = tmp_path / "students" / ".obsidian"
-    assert not (settings / "workspace.json").exists()
+    assert json.loads((settings / "workspace.json").read_text()) != {}  # the layout of a new vault, not the teacher's
     assert json.loads((settings / "core-plugins.json").read_text())["slides"] is False  # the student profile, not the teacher's
     assert json.loads((settings / "appearance.json").read_text())["enabledCssSnippets"] == ["teach-me", "teach-me-scheme-plum"]
     assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "courses/sql/course-sql.md"

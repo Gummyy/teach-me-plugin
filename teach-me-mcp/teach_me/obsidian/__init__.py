@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import colorsys
 import json
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -78,25 +79,25 @@ SCHEMES: dict[str, Scheme] = {
         Scheme(
             "bear",
             "the caramel and cream of the teach-me bear, with the slate blue of its laptop, on a warm paper : soft on the eyes for long reading",
-            Mode("#a3552b", "#fdfaf6", "#f5ede4", {"lesson": "#a3552b", "practice": "#80611a", "exam": "#a63b38", "work": "#556442", "skill": "#6b4f8a", "resource": "#356570"}, "#465378"),
-            Mode("#d9935f", "#1f1917", "#181311", {"lesson": "#e0a070", "practice": "#d9b65c", "exam": "#ec8a85", "work": "#a8b88a", "skill": "#b9a0d6", "resource": "#8bbdc8"}, "#a9b6dc"),
+            Mode("#a3552b", "#fdfaf6", "#f5ede4", {"lesson": "#9d5525", "practice": "#ac398a", "exam": "#c03043", "work": "#2d7637", "skill": "#814ebc", "resource": "#23718b"}, "#465378"),
+            Mode("#d9935f", "#1f1917", "#181311", {"lesson": "#e0a070", "practice": "#e39acb", "exam": "#ec8a85", "work": "#a8b88a", "skill": "#b9a0d6", "resource": "#8bbdc8"}, "#a9b6dc"),
         ),
         Scheme(
             "forest",
             "greens and ochre, calm and natural",
-            Mode("#2f6b4f", "#f8fbf7", "#edf3eb", {"lesson": "#2f6b4f", "practice": "#6e6c14", "exam": "#a14e2a", "work": "#45607a", "skill": "#7a4e7e", "resource": "#286a6e"}, "#86561a"),
+            Mode("#2f6b4f", "#f8fbf7", "#edf3eb", {"lesson": "#28774c", "practice": "#706c10", "exam": "#ad4d25", "work": "#3d6ab8", "skill": "#9c46a4", "resource": "#1e7376"}, "#86561a"),
             Mode("#7cc29d", "#161c19", "#111613", {"lesson": "#7cc29d", "practice": "#cfcf6a", "exam": "#e39a74", "work": "#9bb6cc", "skill": "#c79ccb", "resource": "#7cc6c9"}, "#e0b36a"),
         ),
         Scheme(
             "ocean",
             "blues and coral, the classic colours of a notebook, warmed up",
-            Mode("#2b5c9e", "#f7f9fc", "#ecf1f8", {"lesson": "#2b5c9e", "practice": "#1f6f6f", "exam": "#ad4135", "work": "#80530f", "skill": "#6a4c9c", "resource": "#3b6638"}, "#a3442e"),
+            Mode("#2b5c9e", "#f7f9fc", "#ecf1f8", {"lesson": "#2c69ba", "practice": "#197676", "exam": "#be3b2d", "work": "#935f10", "skill": "#7d53c6", "resource": "#32762d"}, "#a3442e"),
             Mode("#7fb0ec", "#141922", "#10141b", {"lesson": "#7fb0ec", "practice": "#6fcaca", "exam": "#ec8c80", "work": "#e0b36a", "skill": "#b59ce6", "resource": "#93c98f"}, "#f0a08a"),
         ),
         Scheme(
             "plum",
             "plum and teal, vivid without being loud",
-            Mode("#7b3f86", "#fbf8fc", "#f3ecf5", {"lesson": "#7b3f86", "practice": "#8f5219", "exam": "#a83556", "work": "#2b6662", "skill": "#3f5aa0", "resource": "#56662a"}, "#22696a"),
+            Mode("#7b3f86", "#fbf8fc", "#f3ecf5", {"lesson": "#9e42ae", "practice": "#9c5716", "exam": "#c03059", "work": "#21736d", "skill": "#3d64c7", "resource": "#5a6f20"}, "#22696a"),
             Mode("#cf9ad8", "#1c1620", "#16111a", {"lesson": "#cf9ad8", "practice": "#e3a56a", "exam": "#ee8aa6", "work": "#7ecdc6", "skill": "#9db1ee", "resource": "#b9cb80"}, "#7fcdc9"),
         ),
     )
@@ -234,10 +235,14 @@ APP = {
 
 HOTKEYS = {
     "homepage:open-homepage": [{"modifiers": ["Mod", "Shift"], "key": "H"}],
-    "graph:open-local": [{"modifiers": ["Mod", "Shift"], "key": "G"}],
+    "app:toggle-right-sidebar": [{"modifiers": ["Mod", "Shift"], "key": "G"}],
     "properties:open-local": [{"modifiers": ["Mod", "Shift"], "key": "I"}],
 }
-"""Shortcuts free in a new vault : Home, the local graph of the note (its skills, its course), and its properties."""
+"""Shortcuts free in a new vault : Home, the right sidebar (on top of it, the local graph of the note, in the colours of the
+scheme : its skills, its course), and its properties."""
+FORMER_HOTKEYS = {"graph:open-local": [{"modifiers": ["Mod", "Shift"], "key": "G"}]}
+"""Shortcuts of an earlier version, replaced when the user didn't change them : a local graph opened by `graph:open-local`
+has no colour groups, as Obsidian keeps none for the local graph but those of an open view."""
 TEACHER_HOTKEYS = {**HOTKEYS, "slides:start": [{"modifiers": ["Mod", "Shift"], "key": "S"}]}
 
 GIT_PLUGIN = "obsidian-git"
@@ -379,6 +384,9 @@ def _hotkeys(defaults: dict) -> Callable[[Any], Optional[dict]]:
         if current is not None and not isinstance(current, dict):
             return None
         current = dict(current or {})
+        for command, keys in FORMER_HOTKEYS.items():
+            if current.get(command) == keys:
+                del current[command]
         taken = {(tuple(sorted(key.get("modifiers", []))), key.get("key")) for keys in current.values() if isinstance(keys, list) for key in keys if isinstance(key, dict)}
         for command, keys in defaults.items():
             if command in current:
@@ -464,6 +472,79 @@ def write_gitignore(root: Path, changes: list[str]) -> None:
         changes.append(".gitignore")
 
 
+LOCAL_GRAPH_OPTIONS = {
+    "collapse-filter": True,
+    "search": "",
+    "localJumps": 1,
+    "localBacklinks": True,
+    "localForelinks": True,
+    "localInterlinks": False,
+    "showTags": False,
+    "showAttachments": False,
+    "hideUnresolved": False,
+    "collapse-color-groups": True,
+    "collapse-display": True,
+    "showArrow": False,
+    "textFadeMultiplier": 0,
+    "nodeSizeMultiplier": 1,
+    "lineSizeMultiplier": 1,
+    "collapse-forces": True,
+    "centerStrength": 0.5,
+    "repelStrength": 10,
+    "linkStrength": 1,
+    "linkDistance": 250,
+    "scale": 1,
+    "close": False,
+}
+"""The options of Obsidian's local graph, but its colour groups."""
+
+LOCAL_GRAPH_SCRIPT = (
+    "const groups=app.internalPlugins.plugins.graph.instance.options.colorGroups||[];"
+    "const leaf=app.workspace.getLeavesOfType('localgraph').find(l=>l.getRoot()===app.workspace.rightSplit)||app.workspace.getRightLeaf(true);"
+    "const state=leaf.view.getViewType()==='localgraph'?leaf.view.getState():{};"
+    "leaf.setViewState({type:'localgraph',state:{...state,options:{...(state.options||{}),colorGroups:groups}}}).then(()=>app.workspace.revealLeaf(leaf));"
+    "'local graph'"
+)
+"""For `obsidian eval`, in a vault already open : the local graph of the right sidebar (added when missing) takes the colour
+groups of the graph. Obsidian keeps a local graph's options only in the layout of the open views, in workspace.json, which
+it rewrites while it runs : a new vault gets them in the file, an open one through this script."""
+
+
+def _leaf(view: str, state: dict, title: str, icon: str) -> dict:
+    return {"id": secrets.token_hex(8), "type": "leaf", "state": {"type": view, "state": state, "icon": icon, "title": title}}
+
+
+def workspace(scheme: Scheme, home: str) -> dict:
+    """The layout of a new vault : Obsidian's own, `home` open, and on top of the right sidebar, the local graph of the
+    note in the colours of the scheme."""
+    graph = _leaf("localgraph", {"file": home, "options": {**LOCAL_GRAPH_OPTIONS, "colorGroups": graph_groups(scheme)}}, "Graph", "lucide-git-fork")
+    note = _leaf("markdown", {"file": home, "mode": "preview", "source": False}, Path(home).stem, "lucide-file")
+    left = [
+        _leaf("file-explorer", {"sortOrder": "alphabetical", "autoReveal": False}, "Files", "lucide-folder-closed"),
+        _leaf("search", {"query": "", "matchingCase": False, "explainSearch": False, "collapseAll": False, "extraContext": False, "sortOrder": "alphabetical"}, "Search", "lucide-search"),
+        _leaf("bookmarks", {}, "Bookmarks", "lucide-bookmark"),
+    ]
+    right = [
+        _leaf("backlink", {"file": home, "collapseAll": False, "extraContext": False, "sortOrder": "alphabetical", "showSearch": False, "searchQuery": "", "backlinkCollapsed": False, "unlinkedCollapsed": True}, "Backlinks", "links-coming-in"),
+        _leaf("outgoing-link", {"file": home, "linksCollapsed": False, "unlinkedCollapsed": True}, "Outgoing links", "links-going-out"),
+        _leaf("outline", {"file": home, "followCursor": False, "showSearch": False, "searchQuery": ""}, "Outline", "lucide-list"),
+    ]
+
+    def split(children: list[dict], **extra: Any) -> dict:
+        return {"id": secrets.token_hex(8), "type": "split", "children": children, **extra}
+
+    def tabs(children: list[dict]) -> dict:
+        return {"id": secrets.token_hex(8), "type": "tabs", "children": children}
+
+    return {
+        "main": split([tabs([note])], direction="vertical"),
+        "left": split([tabs(left)], direction="horizontal", width=300, collapsed=True),
+        "right": split([tabs([graph]), tabs(right)], direction="horizontal", width=300, collapsed=False),
+        "active": note["id"],
+        "lastOpenFiles": [],
+    }
+
+
 def apply(root: Path, profile: str = "student", scheme: Optional[str] = None, home: Optional[str] = None) -> list[str]:
     """Writes the settings of `profile` into the vault at `root`, keeping every setting of the user.
 
@@ -485,6 +566,7 @@ def apply(root: Path, profile: str = "student", scheme: Optional[str] = None, ho
     _merge_file(folder / "bookmarks.json", _bookmarks([home]), changes, root)
     _merge_file(folder / "appearance.json", _appearance(scheme), changes, root)
     _merge_file(folder / "graph.json", _graph(SCHEMES[scheme or current_scheme(root)]), changes, root)
+    _merge_file(folder / "workspace.json", lambda current: workspace(SCHEMES[scheme or current_scheme(root)], home) if current is None else None, changes, root)
     for plugin, add in ((GIT_PLUGIN, _git(root)), (HOMEPAGE_PLUGIN, lambda current: homepage(home) if current is None else None)):
         if (folder / "plugins" / plugin / "manifest.json").is_file():  # installing a plugin sets its data.json aside : written once it is there
             _merge_file(folder / "plugins" / plugin / "data.json", add, changes, root)

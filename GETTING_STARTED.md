@@ -84,7 +84,7 @@ If you don't know which folder to choose, ask your agent : *"help me set up teac
 
 Then open it in Obsidian : on its start screen (or in the vault switcher, at the bottom left), choose **Open folder as vault**, then your folder.
 
-A new vault comes ready : each kind of note has its colour and its label, Home is in your bookmarks, and a few shortcuts help you move around (Ctrl+Shift+G, Cmd+Shift+G on a Mac : the map of the note's links; +I : its properties; +H : back to Home, once the Homepage plugin of step 8 is installed, which also opens Home first). If you already had a vault, the teacher offers these settings the first time, and keeps yours.
+A new vault comes ready : each kind of note has its colour and its label, Home is in your bookmarks, and a few shortcuts help you move around (Ctrl+Shift+G, Cmd+Shift+G on a Mac : the right sidebar, with the map of the note's links in colour on top; +I : its properties; +H : back to Home, once the Homepage plugin of step 8 is installed, which also opens Home first). If you already had a vault, the teacher offers these settings the first time, and keeps yours.
 
 **Colours** : 4 schemes of two colours, each in a light and a dark version, that follow Obsidian's light or dark mode : `bear` (the default, the caramel of the teach-me bear and the slate blue of its laptop), `forest` (green and ochre), `ocean` (blue and coral) and `plum` (plum and teal). Ask your agent *"change the colours of my vault to ocean"*, or, in Obsidian, Settings → Appearance → CSS snippets : turn off the `teach-me-scheme-…` that is on, and turn on another one.
 
