@@ -3,8 +3,10 @@
 import json
 
 import pytest
+import yaml
 
 from teach_me import obsidian
+from teach_me.database import dashboards
 
 
 def read(root, name):
@@ -29,6 +31,20 @@ def test_the_snippet_mixes_the_headings_as_the_contrast_test_does():
         expected = "var(--tm-note)" if weight == 1 else "var(--tm-second)" if weight == 0 else f"color-mix(in srgb, var(--tm-note) {round(weight * 100)}%, var(--tm-second))"
         assert f"--tm-h{level}: {expected};" in snippet
     assert "80cqw" in snippet and ".mermaid" in snippet
+
+
+def test_every_view_of_the_bases_has_a_colour_in_the_snippet():
+    snippet = obsidian.snippet_css()
+    for name, content in dashboards.BASES.items():
+        for view in yaml.safe_load(content)["views"]:
+            assert f'[src$="#{view["name"]}"]' in snippet, f"{name} : the view '{view['name']}' has no colour"
+
+
+def test_the_band_has_one_colour_and_the_pictures_are_centred():
+    snippet = obsidian.snippet_css()
+    assert "linear-gradient(var(--tm-note), var(--tm-note))" in snippet and "var(--tm-second)) left bottom" not in snippet
+    assert "no-repeat center bottom / contain" in snippet
+    assert ".image-embed { display: flex; justify-content: center; margin-inline: auto; }" in snippet
 
 
 def test_a_new_vault_gets_the_whole_student_profile(tmp_path):

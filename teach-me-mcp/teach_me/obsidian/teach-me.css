@@ -24,7 +24,13 @@ body {
    In container units : the editor applies the width at several nested levels, where 80 % would shrink at each one. */
 body:not(.is-mobile) .workspace-leaf-content[data-type="markdown"] { container-type: inline-size; --file-line-width: 80cqw; }
 
-/* Mermaid diagrams, centred */
+/* Pictures, videos and mermaid diagrams, centred, in every note of the vault */
+.markdown-rendered .image-embed,
+.markdown-source-view.mod-cm6 .image-embed { display: flex; justify-content: center; margin-inline: auto; }
+.markdown-rendered p > img:not(.emoji) { display: block; margin-inline: auto; }
+.markdown-rendered iframe,
+.markdown-source-view.mod-cm6 iframe { display: block; margin-inline: auto; }
+
 .markdown-rendered .mermaid,
 .markdown-source-view .cm-preview-code-block .mermaid { display: flex; justify-content: center; }
 .markdown-rendered .mermaid svg { margin: 0 auto; }
@@ -56,11 +62,11 @@ body:not(.is-mobile) .workspace-leaf-content[data-type="markdown"] { container-t
   --tm-h6: var(--tm-second);
 }
 
-/* The title : a small label above it, its colour, and a band below it, from one colour to the other */
+/* The title : a small label above it, its colour, and a band below it in the same colour */
 .teach-me .inline-title {
   color: var(--tm-note);
   padding-bottom: 0.3em;
-  background: linear-gradient(to right, var(--tm-note), var(--tm-second)) left bottom / 100% 3px no-repeat;
+  background: linear-gradient(var(--tm-note), var(--tm-note)) left bottom / 100% 3px no-repeat;
 }
 .teach-me .inline-title::before {
   content: var(--tm-label);
@@ -77,7 +83,7 @@ body:not(.is-mobile) .workspace-leaf-content[data-type="markdown"] { container-t
 .teach-me-home .inline-title::before {
   content: "";
   height: 96px;
-  background: url("logo.png") no-repeat left bottom / contain;
+  background: url("logo.png") no-repeat center bottom / contain;
 }
 
 /* The sections */
@@ -111,5 +117,22 @@ body:not(.is-mobile) .workspace-leaf-content[data-type="markdown"] { container-t
 .teach-me .metadata-property[data-property-key="id"],
 .teach-me .metadata-property[data-property-key="cssclasses"] { display: none; }
 
-/* The views of Home, the courses and the projects : their headers in the colour of the note */
-.teach-me .bases-table-header-name { color: var(--tm-note); }
+/* The pages that mostly link to other notes (Home, the courses, the projects, the students, the teacher) : the title in the
+   colour of the note, the sections in the second colour, and each view in the colour of what it lists */
+.teach-me-home, .teach-me-course, .teach-me-project, .teach-me-user, .teach-me-teacher { --tm-h2: var(--tm-second); }
+.teach-me .bases-embed { --tm-view: var(--tm-note); }
+.teach-me .bases-embed:is([src$="#Courses"], [src$="#Classes to read"], [src$="#Plan"]) { --tm-view: var(--tm-lesson); }
+.teach-me .bases-embed:is([src$="#Last steps"], [src$="#Next steps"]) { --tm-view: var(--tm-second); }
+.teach-me .bases-embed:is([src$="#Exams to answer"], [src$="#Exams"]) { --tm-view: var(--tm-exam); }
+.teach-me .bases-embed:is([src$="#Deliverables in progress"], [src$="#Deliverables"], [src$="#Projects"]) { --tm-view: var(--tm-work); }
+.teach-me .bases-embed:is([src$="#Resources to look at"], [src$="#Resources"]) { --tm-view: var(--tm-resource); }
+.teach-me .bases-embed:is([src$="#Skills to work on"], [src$="#Skills"]) { --tm-view: var(--tm-skill); }
+.teach-me .bases-embed {
+  --link-color: var(--tm-view);
+  --link-color-hover: var(--tm-view);
+  --link-unresolved-color: var(--tm-view);
+  border-left: 3px solid var(--tm-view);
+  padding-left: 0.6em;
+}
+.teach-me .bases-embed .bases-toolbar-views-menu .text-button-label,
+.teach-me .bases-table-header-name { color: var(--tm-view, var(--tm-note)); }

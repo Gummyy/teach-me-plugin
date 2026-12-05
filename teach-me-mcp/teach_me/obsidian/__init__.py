@@ -61,7 +61,7 @@ class Mode:
     colors: dict[str, str]
     """One colour per slot of SLOTS."""
     second: str
-    """The second colour of the scheme, far from the first in hue : the subsections (h3 to h6) and the hints, and the end of the band under the title."""
+    """The second colour of the scheme, far from the first in hue : the subsections (h3 to h6), the hints, and the sections of the pages that mostly link to other notes (Home, the courses, the projects)."""
 
 
 @dataclass(frozen=True)
