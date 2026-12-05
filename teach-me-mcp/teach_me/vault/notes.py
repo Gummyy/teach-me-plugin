@@ -23,7 +23,7 @@ ICONS = {
 }
 HALF_DAYS = {"morning": 0, "day": 1, "afternoon": 2}
 TEACHER_FOLDER = "instructions"
-IGNORED_FOLDERS = {".obsidian", ".git", ".trash"}
+IGNORED_FOLDERS = {".obsidian", ".git", ".trash", ".teach-them", ".teach-me"}
 
 
 @dataclass

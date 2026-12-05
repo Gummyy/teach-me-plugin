@@ -8,6 +8,7 @@
     teach-vault init <vault> [--profile] [--scheme]
                                              the Obsidian settings and the look of a vault (keeps the user's settings)
     teach-vault scheme <vault> <scheme>      the colours of a vault
+    teach-vault migrate <vault>              bring a vault written by an older teach-them to the current version
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
     if not vault.courses():
         print(f"{vault.root}: no note with `type: course`", file=sys.stderr)
         return 1
+    _outdated(vault_path)
     broken = sorted(note.relative for note in vault.notes.values() if note.error)
     for name in broken:
         print(f"{name}: {vault.notes[Path(name).stem].error} : left out of the tables until it is fixed")
@@ -68,7 +70,9 @@ def run_check(vault_path: Path) -> int:
         print(f"{exam}: expected outcome or correction postponed (> [!todo])")
     from teach_me.vault.style import css_class_warnings
 
-    warnings = plan_warnings(vault) + settings_warnings(vault) + half_day_warnings(vault) + dropped_links(vault) + css_class_warnings(vault) + layout(vault)
+    from teach_me.vault.migrations import outdated
+
+    warnings = ([outdated(vault_path)] if outdated(vault_path) else []) + plan_warnings(vault) + settings_warnings(vault) + half_day_warnings(vault) + dropped_links(vault) + css_class_warnings(vault) + layout(vault)
     for warning in warnings:
         print(f"warning: {warning}")
     print(f"{len(vault.notes)} notes checked, {len(errors)} failure(s), {len(warnings)} warning(s).")
@@ -94,9 +98,35 @@ def run_export(vault_path: Path, destination: Path, force: bool) -> int:
     return 1 if errors else 0
 
 
+def run_migrate(vault_path: Path) -> int:
+    from teach_me.vault import migrations
+
+    if not vault_path.is_dir():
+        print(f"{vault_path} is not a folder", file=sys.stderr)
+        return 1
+    result = migrations.migrate(vault_path)
+    if result["from"] == result["to"]:
+        print(f"Already at version {result['to']} : nothing to do.")
+        return 0
+    for change in result["changes"]:
+        print(f"written : {change}")
+    print(f"Migrated from version {result['from']} to {result['to']}. Backup : {result['backup']}. "
+          "Reload the vault in Obsidian (`obsidian reload`, or close and open it) to see the changes.")
+    return 0
+
+
+def _outdated(vault_path: Path) -> None:
+    from teach_me.vault.migrations import outdated
+
+    message = outdated(vault_path)
+    if message:
+        print(f"warning: {message}")
+
+
 def run_init(vault_path: Path, profile: str, scheme: str | None) -> int:
     from teach_me import obsidian
 
+    new = not vault_path.is_dir() or next(vault_path.iterdir(), None) is None
     vault_path.mkdir(parents=True, exist_ok=True)
     try:
         changes = obsidian.apply(vault_path, profile, scheme)
@@ -104,9 +134,14 @@ def run_init(vault_path: Path, profile: str, scheme: str | None) -> int:
         print(error, file=sys.stderr)
         return 1
     if profile == "teacher":
+        from teach_me.vault import migrations
         from teach_me.vault.home import write_home
 
         changes += write_home(vault_path)
+        if new or not (vault_path / "courses").is_dir():
+            migrations.write_version(vault_path, migrations.current_version())
+        else:
+            _outdated(vault_path)
     for change in changes:
         print(f"written : {change}")
     print(f"{vault_path} : the {profile} settings and the '{obsidian.current_scheme(vault_path)}' colours. "
@@ -148,12 +183,16 @@ def main(argv: list[str] | None = None) -> int:
     scheme_parser = commands.add_parser("scheme", help="change the colours of a vault")
     scheme_parser.add_argument("vault", type=Path)
     scheme_parser.add_argument("scheme", choices=list(obsidian.SCHEMES))
+    migrate_parser = commands.add_parser("migrate", help="bring a vault written by an older teach-them to the current version (the notes are backed up first)")
+    migrate_parser.add_argument("vault", type=Path)
     args = parser.parse_args(argv)
 
     if args.command == "init":
         return run_init(args.vault, args.profile, args.scheme)
     if args.command == "scheme":
         return run_scheme(args.vault, args.scheme)
+    if args.command == "migrate":
+        return run_migrate(args.vault)
 
     if args.command == "plan":
         return run_plan(args.vault, args.check)

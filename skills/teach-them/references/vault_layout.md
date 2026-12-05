@@ -101,11 +101,12 @@ uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault check <vault>      
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault export <vault> <destination> # the student version, then its links checked
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault init <vault>                 # the Obsidian settings and the look of the vault (keeps the teacher's own settings)
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault scheme <vault> <scheme>      # its colours : bear, forest, ocean or plum
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault migrate <vault>              # a vault written by an older teach-them, brought to the current version (backed up first)
 ```
 
 When the plugin's folder can't be written to (`uv` fails to create its environment there), run the same commands with `uvx --quiet --from "git+https://github.com/Gummyy/teach-me-plugin#subdirectory=teach-me-mcp" teach-vault` instead of `uv run ... teach-vault`.
 
 - **At the end of each turn** : where the plugin's hooks run, they run `plan` then `check` on a vault you edited, so you don't run them yourself; elsewhere, run them yourself (see [where you run](../SKILL.md#where-you-run)).
-- **Continuing a course** : run `plan` before reading the course note, since the hooks don't see the teacher's own edits in Obsidian.
+- **Continuing a course** : run `plan` before reading the course note, since the hooks don't see the teacher's own edits in Obsidian. When `plan` or `check` says the vault is at an older version of teach-them, tell the teacher in one sentence, run `migrate`, and ask them to reload the vault in Obsidian.
 - **The student version** : run `export` when the teacher asks for it, into a folder the teacher names, never inside the teacher's vault. The students get the settings of a `teach-me` vault (not the teacher's hotkeys and plugins), in the colours of the teacher's vault, and their course note opens first.
 - **A new vault** : run `init` once, before writing the first note : it writes the Obsidian settings and `Home.md`, the teacher's entry point, with the views of `bases/teacher.base` (the courses, the plan, the extras and the dropped steps, the exams, the day notes, the helpers). On a vault the teacher already uses, only when they agree (see [the setup reference](../../shared/setup.md#the-look-of-the-vault)). Never write in the views of `Home.md` : write below them, in its *My notes* section.

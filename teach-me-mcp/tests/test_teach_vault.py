@@ -405,6 +405,42 @@ def test_init_writes_the_teachers_home_which_plan_keeps_and_export_leaves_out(va
     assert not (tmp_path / "student/bases/teacher.base").exists()
 
 
+def test_migrate_brings_a_vault_written_before_versions_to_the_current_one(vault, tmp_path, capsys):
+    import json
+
+    from teach_me.vault import migrations
+
+    (vault / ".teach-them/version").unlink()  # a vault of the first test courses : teacher.md opened with it
+    homepage = vault / ".obsidian/plugins/homepage"
+    homepage.mkdir(parents=True)
+    (homepage / "manifest.json").write_text("{}")
+    (homepage / "data.json").write_text(json.dumps({"homepages": {"Main Homepage": {"value": "teacher.md"}}}))
+    code, out = check(vault, capsys)
+    assert code == 0 and "warning: this vault is at version 0 of teach-them" in out and "run `teach-vault migrate`" in out
+
+    assert main(["migrate", str(vault)]) == 0
+    out = capsys.readouterr().out
+    assert f"Migrated from version 0 to {migrations.current_version()}" in out
+    assert (vault / ".teach-them/version").read_text() == f"{migrations.current_version()}\n"
+    assert (vault / "Home.md").is_file() and (vault / "bases/teacher.base").is_file()
+    assert json.loads((homepage / "data.json").read_text())["homepages"]["Main Homepage"]["value"] == "Home.md"
+    backups = list((vault / ".teach-them/backups").iterdir())
+    assert len(backups) == 1 and (backups[0] / COURSE).is_file()
+    code, out = check(vault, capsys)
+    assert code == 0 and "version" not in out
+    assert main(["migrate", str(vault)]) == 0 and "nothing to do" in capsys.readouterr().out
+
+    assert main(["export", str(vault), str(tmp_path / "student")]) == 0
+    assert not (tmp_path / "student/.teach-them").exists()
+
+
+def test_init_gives_a_new_vault_the_current_version(tmp_path):
+    from teach_me.vault import migrations
+
+    assert main(["init", str(tmp_path / "new")]) == 0
+    assert migrations.vault_version(tmp_path / "new") == migrations.current_version()
+
+
 def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(vault, tmp_path, capsys):
     import json
 
