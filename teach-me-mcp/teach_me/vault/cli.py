@@ -52,7 +52,7 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
 
 
 def run_check(vault_path: Path) -> int:
-    from teach_me.vault.check import check, layout, plan_warnings, postponed
+    from teach_me.vault.check import check, dropped_links, half_day_warnings, layout, plan_warnings, postponed, settings_warnings
     from teach_me.vault.notes import Vault
 
     vault = Vault(vault_path)
@@ -63,7 +63,7 @@ def run_check(vault_path: Path) -> int:
         print(f"{exam}: expected outcome or correction postponed (> [!todo])")
     from teach_me.vault.style import css_class_warnings
 
-    warnings = plan_warnings(vault) + css_class_warnings(vault) + layout(vault)
+    warnings = plan_warnings(vault) + settings_warnings(vault) + half_day_warnings(vault) + dropped_links(vault) + css_class_warnings(vault) + layout(vault)
     for warning in warnings:
         print(f"warning: {warning}")
     print(f"{len(vault.notes)} notes checked, {len(errors)} failure(s), {len(warnings)} warning(s).")

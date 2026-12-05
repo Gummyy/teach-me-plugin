@@ -161,7 +161,7 @@ GENERATED_BLOCKS = (
 content is the tools', never the author's. A teacher block isn't one of them : the teacher writes its content."""
 
 
-def _blank_generated(text: str) -> str:
+def blank_generated(text: str) -> str:
     """The text with the content of the generated blocks (not their comments) replaced by spaces, keeping its lines."""
     for pattern in GENERATED_BLOCKS:
         text = pattern.sub(lambda m: m.group(1) + re.sub(r"[^\n]", " ", m.group(3)) + m.group(4), text)
@@ -181,7 +181,7 @@ def blank_line_before_tables(text: str) -> str:
     """The text with a blank line before each table that has none : Obsidian renders a table only after a blank line, even
     after a comment. Code and the content of the generated blocks are left as they are."""
     lines = text.split("\n")
-    blanked = _blank_generated(_blank_code(text)).split("\n")
+    blanked = blank_generated(_blank_code(text)).split("\n")
     for index in reversed(_table_starts(blanked)):
         if index and blanked[index - 1].strip():
             lines.insert(index, "")
@@ -199,7 +199,7 @@ def layout_issues(body: str, first_line: int = 1) -> list[str]:
     first line of `body` in its file, so that the line numbers are those of the file."""
     shift = first_line - 1
     issues = []
-    lines = _blank_generated(_blank_code(body)).split("\n")
+    lines = blank_generated(_blank_code(body)).split("\n")
     for index in _table_starts(lines):
         if index and lines[index - 1].strip():
             issues.append(f"line {index + 1 + shift} : a table needs a blank line before it, even after a comment")

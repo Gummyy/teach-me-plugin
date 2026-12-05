@@ -155,10 +155,41 @@ def test_check_warns_about_the_rhythm_without_failing(vault, capsys):
     code, out = check(vault, capsys)
     assert code == 0, out  # the quiz and the class in between don't break the run
     assert "3 autonomy half days in a row without a deliverable or an activity (autonomy-day-1 → autonomy-day-3)" in out
-    assert "0 failure(s), 2 warning(s)." in out
+    assert "0 failure(s), 5 warning(s)." in out  # with the 2 half days too short, and the autonomy half days the course note doesn't plan
     edit(vault, "courses/sql/activities/activity-joins-kata.md", "status: proposed", "status: chosen")
     code, out = check(vault, capsys)
     assert "autonomy half days in a row" not in out
+
+
+def test_check_warns_about_a_half_day_too_full_or_too_empty(vault, capsys):
+    code, out = check(vault, capsys)
+    assert "day 1 morning holds only 40 minutes of steps, for a half day of 180" in out
+    edit(vault, "courses/sql/classes/class-select.md", "duration: 40", "duration: 200")
+    code, out = check(vault, capsys)
+    assert code == 0 and "day 1 morning holds 200 minutes of steps, for a half day of 180 : move or drop a step" in out
+    edit(vault, COURSE, "half_day_hours: 3", "half_day_hours: 4")
+    code, out = check(vault, capsys)
+    assert "day 1 morning holds" not in out and "day 2 morning holds only 45 minutes of steps, for a half day of 240" in out
+
+
+def test_check_warns_when_the_plan_differs_from_the_settings(vault, capsys):
+    code, out = check(vault, capsys)
+    assert "the course note says" not in out
+    edit(vault, COURSE, "activity_half_days: 4", "activity_half_days: 6")
+    edit(vault, "courses/sql/autonomy/autonomy-first-queries.md", "status: chosen", "status: dropped")
+    code, out = check(vault, capsys)
+    assert code == 0
+    assert "course-sql.md: the plan has 4 activity half days, the course note says 6 (`activity_half_days`)" in out
+    assert "the plan has 0 autonomy half days, the course note says 1 (`autonomy_half_days`)" in out
+
+
+def test_check_warns_about_a_link_to_a_dropped_step(vault, capsys):
+    edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\nNext : [[activity-joins-kata|the kata]].")
+    code, out = check(vault, capsys)
+    assert "is dropped" not in out
+    edit(vault, "courses/sql/activities/activity-joins-kata.md", "status: proposed", "status: dropped")
+    code, out = check(vault, capsys)
+    assert code == 0 and "class-joins.md: [[activity-joins-kata|the kata]] → activity-joins-kata is dropped" in out
 
 
 def test_check_reports_a_broken_link(vault, capsys):

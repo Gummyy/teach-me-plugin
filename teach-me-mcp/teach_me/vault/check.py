@@ -9,7 +9,7 @@ from typing import Iterable, Optional
 
 from teach_me import rules
 from teach_me.vault import markdown
-from teach_me.vault.notes import EXAMS, Note, Vault
+from teach_me.vault.notes import EXAMS, STEPS, Note, Vault
 
 EXAM_SECTIONS = {
     "instructions for the students": "Instructions for the students",
@@ -21,6 +21,10 @@ EXAM_SECTIONS = {
 AUTONOMY_PER_DELIVERY = 2
 """No more than 2 autonomy half days in a row without a deliverable or an activity (see `teach_me.rules`)."""
 MIN_DELIVERABLES = 2
+DEFAULT_HALF_DAY_HOURS = 3
+LEAST_FILLED = 0.5
+"""A half day whose steps all have a duration, and fill less than this share of it, is probably missing a step."""
+HALVES = ("morning", "afternoon")
 POSTPONED = re.compile(r"^>\s*\[!todo\]", re.IGNORECASE | re.MULTILINE)
 
 
@@ -161,6 +165,80 @@ def plan_warnings(vault: Vault) -> list[str]:
         if lacking:
             found.append(f"{course.relative}: {kinds.count('deliverable')} deliverable(s) chosen, plan at least {MIN_DELIVERABLES} (preferably 3)")
     return found
+
+
+def _minutes(step: Note) -> Optional[int]:
+    try:
+        return int(step.get("duration"))
+    except (TypeError, ValueError):
+        return None
+
+
+def _halves(step: Note) -> tuple[str, ...]:
+    """The half days a step takes : both for a step of the whole day."""
+    half = str(step.get("half_day") or "")
+    return HALVES if half == "day" else (half,) if half in HALVES else ()
+
+
+def half_day_warnings(vault: Vault) -> list[str]:
+    """Each half day holds what its length allows : over it, the plan can't be run ; well under it, a step is missing."""
+    found = []
+    for course in vault.courses():
+        try:
+            length = round(float(course.get("half_day_hours") or DEFAULT_HALF_DAY_HOURS) * 60)
+        except (TypeError, ValueError):
+            length = DEFAULT_HALF_DAY_HOURS * 60
+        loads: dict[tuple[int, str], list[Optional[float]]] = defaultdict(list)
+        for step in vault.steps(course, ("chosen",)):
+            halves = _halves(step)
+            minutes = _minutes(step)
+            for half in halves:
+                loads[(step.day(), half)].append(None if minutes is None else minutes / len(halves))
+        for (day, half), minutes in sorted(loads.items()):
+            if day == 99:
+                continue
+            total = round(sum(m for m in minutes if m))
+            if total > length:
+                found.append(f"{course.relative}: day {day} {half} holds {total} minutes of steps, for a half day of {length} : move or drop a step, or shorten one")
+            elif None not in minutes and total < length * LEAST_FILLED:
+                found.append(f"{course.relative}: day {day} {half} holds only {total} minutes of steps, for a half day of {length} : a step may be missing")
+    return found
+
+
+def settings_warnings(vault: Vault) -> list[str]:
+    """The plan matches the settings of the course note : its activity and autonomy half days, its deliverables."""
+    found = []
+    for course in vault.courses():
+        activity, autonomy, deliverables = set(), set(), 0
+        for step in vault.steps(course, ("chosen",)):
+            if step.type == "deliverable":
+                deliverables += 1
+                continue
+            for half in _halves(step):
+                (autonomy if step.type == "autonomy" else activity).add((step.day(), half))
+        autonomy -= activity  # a half day with the teacher, even partly, isn't one of autonomy
+        for name, label, count in (
+            ("activity_half_days", "activity half days", len(activity)),
+            ("autonomy_half_days", "autonomy half days", len(autonomy)),
+            ("deliverables", "deliverables", deliverables),
+        ):
+            wanted = course.get(name)
+            if isinstance(wanted, int) and not isinstance(wanted, bool) and wanted != count:
+                found.append(f"{course.relative}: the plan has {count} {label}, the course note says {wanted} (`{name}`) : change the plan, or the setting")
+    return found
+
+
+def dropped_links(vault: Vault) -> list[str]:
+    """No note still sends to a dropped step : a class whose *Next* is an activity the teacher dropped, a day note listing it."""
+    dropped = {note.stem for note in vault.of_type(*STEPS) if note.status == "dropped"}
+    found = []
+    for note in sorted(vault.notes.values(), key=lambda n: n.relative):
+        if note.status == "dropped" or note.error:
+            continue
+        for link in markdown.links(markdown.blank_generated(note.body)):
+            if link.note in dropped:
+                found.append(f"{note.relative}: {link.raw} → {link.note} is dropped : remove the link, or pick the step again")
+    return list(dict.fromkeys(found))
 
 
 def check(vault: Vault) -> list[str]:

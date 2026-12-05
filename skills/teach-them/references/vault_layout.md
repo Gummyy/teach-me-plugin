@@ -95,7 +95,7 @@ The `teach-vault` command of this plugin works on a vault given as its argument.
 
 ```bash
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault plan <vault>                 # rebuild the generated tables
-uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault check <vault>                # what fails : links, skills evaluated, recalls, exam sections, teacher links ; warnings on the rhythm of the plan
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault check <vault>                # what fails : teacher blocks, links, skills evaluated, recalls, exam sections, teacher links ; warnings on the rhythm, the half days, the settings and the links to dropped steps
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault export <vault> <destination> # the student version, then its links checked
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault init <vault>                 # the Obsidian settings and the look of the vault (keeps the teacher's own settings)
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault scheme <vault> <scheme>      # its colours : bear, forest, ocean or plum
