@@ -186,6 +186,29 @@ def remove_block(text: str, name: str) -> str:
     return re.sub(rf"^%% {name}:start %%[ \t]*\n.*?^%% {name}:end %%[ \t]*\n?", "", text, flags=re.MULTILINE | re.DOTALL)
 
 
+def remove_block_section(body: str, name: str) -> str:
+    """The body without a generated block and the section that holds it : from the heading above the block to the next
+    heading of its level or above. A teacher marker ends the section too, so that a teacher block is never left open ;
+    a teacher block left empty goes with it. Without a heading above it, only the block goes."""
+    lines = body.split("\n")
+    start = next((index for index, line in enumerate(lines) if line.strip() == f"%% {name}:start %%"), None)
+    if start is None:
+        return body
+    heading = next((index for index in range(start, -1, -1) if markdown.ATX_HEADING.match(lines[index])), None)
+    marker = next((index for index in range(start, -1, -1) if markdown.TEACHER_MARKER.search(lines[index])), None)
+    if heading is None or (marker is not None and marker > heading):
+        return remove_block(body, name)
+    level = len(markdown.ATX_HEADING.match(lines[heading]).group(1))
+    end = heading + 1
+    while end < len(lines):
+        found = markdown.ATX_HEADING.match(lines[end])
+        if found and len(found.group(1)) <= level or markdown.TEACHER_MARKER.search(lines[end]):
+            break
+        end += 1
+    body = "\n".join(lines[:heading] + lines[end:])
+    return re.sub(r"^[ \t]*%% teacher:start %%[ \t]*\n\s*^[ \t]*%% teacher:end %%[ \t]*\n?", "", body, flags=re.MULTILINE)
+
+
 def remove_empty_sections(body: str) -> str:
     """The body without the headings that have nothing under them before the next heading of their level or above : what
     is left of a section whose table was left out. A heading that only holds subsections keeps them."""
@@ -220,8 +243,9 @@ def chosen_plan_only(body: str, chart: str) -> str:
 def course_body(body: str, chart: str = "") -> str:
     """The body of a course note for the students : the teacher's tables and the hand-drawn flowcharts left out, the
     sections left empty removed, and the views of `class.base` under the title."""
-    for name in LEFT_OUT_BLOCKS:
-        body = remove_block(body, name)
+    for name in ("extras", "dropped"):
+        body = remove_block_section(body, name)
+    body = remove_block(body, "plan")
     body = remove_empty_sections(chosen_plan_only(body, chart))
     title = re.search(r"^# .*$", body, re.MULTILINE)
     position = title.end() if title else 0
@@ -273,6 +297,73 @@ def _home(today: date) -> str:
     return f"---\n{yaml.safe_dump(properties, sort_keys=False, allow_unicode=True).strip()}\n---\n\n{body}\n"
 
 
+def _prepare(vault: Vault, destination: Path, force: bool) -> Path:
+    destination = destination.resolve()
+    if destination == vault.root or vault.root in destination.parents:
+        raise ExportError("The destination must be outside the teacher's vault.")
+    if destination.exists():
+        if not force:
+            raise ExportError(f"{destination} exists. Use --force to replace it.")
+        shutil.rmtree(destination)
+    return destination
+
+
+TEACHER_LEFT_OUT = ("teacher.md", "Home.md", TEACHER_BASE)
+"""Left out of the teacher version : the teacher's profile (their own defaults and school), and Home with its views,
+written again for the vault copied."""
+
+
+def export_teacher(source: Path, destination: Path, force: bool = False) -> Exported:
+    """The teacher version of a vault, for another teacher or for the course as it runs : the course as the teacher chose
+    it, teacher blocks and teacher notes included. The extras and the dropped steps are left out (the links to them become
+    text), the course note keeps the plan of the chosen steps (its flowchart drawn again, without the hand-drawn ones),
+    and the vault gets the teacher settings, Home.md, the templates and the current version of teach-them.
+
+    Raises:
+        ExportError: when the destination is inside the vault, or exists without `force`
+    """
+    from teach_me.vault import migrations
+    from teach_me.vault.editing import write_templates
+    from teach_me.vault.home import write_home
+    from teach_me.vault.plan import rebuild, write
+
+    vault = Vault(source)
+    destination = _prepare(vault, destination, force)
+    not_chosen = {note.path for note in vault.notes.values() if note.type in (*STEPS, "helper") and note.status in ("proposed", "dropped")}
+    removed = {path.stem for path in not_chosen}
+    by_path = {note.path: note for note in vault.notes.values()}
+    result = Exported(0, len(not_chosen), 0)
+    for path in files(vault.root):
+        relative = path.relative_to(vault.root).as_posix()
+        if path in not_chosen or relative in TEACHER_LEFT_OUT:
+            continue
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        result.copied += 1
+        note = by_path.get(path)
+        if note is None:
+            shutil.copy2(path, target)
+            continue
+        text = note.text
+        if note.type == "course" and not note.error:
+            body = note.body
+            for name in ("extras", "dropped"):
+                body = remove_block_section(body, name)
+            body = remove_empty_sections(markdown.remove_hand_drawn_flowcharts(body))
+            text = text[: len(text) - len(note.body)] + body
+        text, count = unlink_removed(text, removed)
+        result.unlinked += count
+        target.write_text(text, encoding="utf-8", newline="\n")
+    copy = Vault(destination)
+    write(rebuild(copy))
+    result.plugins = obsidian.copy_plugins(vault.root, destination)
+    obsidian.apply(destination, "teacher", obsidian.current_scheme(vault.root))
+    write_home(destination)
+    write_templates(destination)
+    migrations.write_version(destination, migrations.current_version())
+    return result
+
+
 def export(source: Path, destination: Path, force: bool = False, until_day: Optional[int] = None, today: Optional[date] = None) -> Exported:
     """Copies the vault for the students, laid out like a `teach-me` vault (see the module).
 
@@ -285,13 +376,7 @@ def export(source: Path, destination: Path, force: bool = False, until_day: Opti
     broken = teacher_markers(vault)
     if broken:
         raise ExportError("Some teacher blocks are broken : the students could see the teacher's text. Fix them first :\n" + "\n".join(f"- {line}" for line in broken))
-    destination = destination.resolve()
-    if destination == vault.root or vault.root in destination.parents:
-        raise ExportError("The destination must be outside the teacher's vault.")
-    if destination.exists():
-        if not force:
-            raise ExportError(f"{destination} exists. Use --force to replace it.")
-        shutil.rmtree(destination)
+    destination = _prepare(vault, destination, force)
 
     today = today or date.today()
     teacher = {note.path for note in vault.notes.values() if note.teacher_only or note.type == "home"}

@@ -79,6 +79,27 @@ def run_check(vault_path: Path) -> int:
     return 1 if errors else 0
 
 
+def run_teacher_export(vault_path: Path, destination: Path, force: bool) -> int:
+    from teach_me.vault.check import check
+    from teach_me.vault.export import ExportError, export_teacher
+    from teach_me.vault.notes import Vault
+
+    try:
+        result = export_teacher(vault_path, destination, force)
+    except ExportError as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(f"{result.copied} files copied to {destination}, {result.left_out} steps not chosen left out, "
+          f"{result.unlinked} links to them turned into text. The teacher's profile stays in their vault.")
+    _plugins(result.plugins, destination)
+    copy = Vault(destination)
+    errors = check(copy)
+    for error in errors:
+        print(error)
+    print(f"Teacher vault : {len(copy.notes)} notes checked, {len(errors)} failure(s).")
+    return 1 if errors else 0
+
+
 def run_export(vault_path: Path, destination: Path, force: bool, until_day: int | None = None) -> int:
     from teach_me.vault.check import check_links
     from teach_me.vault.export import ExportError, export
@@ -214,10 +235,11 @@ def main(argv: list[str] | None = None) -> int:
     plan_parser.add_argument("--check", action="store_true", help="only report whether the tables are up to date (exit 1 if not)")
     check_parser = commands.add_parser("check", help="links, skills evaluated, recalls, exam sections, teacher links; warns about the rhythm of the plan")
     check_parser.add_argument("vault", type=Path)
-    export_parser = commands.add_parser("export", help="build the student vault")
+    export_parser = commands.add_parser("export", help="build the student vault, or with --teacher the teacher version : the course as chosen, teacher notes included")
     export_parser.add_argument("vault", type=Path)
     export_parser.add_argument("destination", type=Path)
     export_parser.add_argument("--force", action="store_true", help="replace the destination if it exists")
+    export_parser.add_argument("--teacher", action="store_true", help="the teacher version : teacher blocks and notes kept, only the chosen steps, without the teacher's profile")
     export_parser.add_argument("--until-day", type=int, help="the last day given out to the students (default : the last of the course's dates already reached, else none)")
     hook_parser = commands.add_parser("hook", help="the plugin's hooks (PostToolUse, Stop), reading the hook event on stdin")
     hook_parser.add_argument("event", choices=("record", "stop"))
@@ -261,6 +283,8 @@ def main(argv: list[str] | None = None) -> int:
         return hooks.record(agent=args.format) if args.event == "record" else hooks.stop(agent=args.format)
     if args.command == "check":
         return run_check(args.vault)
+    if args.teacher:
+        return run_teacher_export(args.vault, args.destination, args.force)
     return run_export(args.vault, args.destination, args.force, args.until_day)
 
 

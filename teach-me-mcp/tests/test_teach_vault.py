@@ -207,9 +207,38 @@ def test_the_exports_keep_the_flowchart_of_the_chosen_steps_only(vault, tmp_path
 
 
 def test_plan_leaves_out_a_missing_block(vault, capsys):
-    edit(vault, COURSE, "%% extras:start %%\n", "")
+    edit(vault, COURSE, "%% skills:start %%\n", "")
     assert main(["plan", str(vault)]) == 0
-    assert "no '%% extras:start %%'" in capsys.readouterr().out
+    assert "no '%% skills:start %%'" in capsys.readouterr().out
+    edit(vault, COURSE, "%% extras:start %%\n", "")  # optional : a course exported for a teacher has no extras
+    assert main(["plan", str(vault)]) == 0
+    assert "extras" not in capsys.readouterr().out
+
+
+def test_export_for_a_teacher_keeps_the_chosen_course_with_its_teacher_parts(vault, tmp_path, capsys):
+    import json
+
+    edit(vault, COURSE, "%% plan:start %%", f"%% flowchart:start %%\n%% flowchart:end %%\n\n{HAND_DRAWN}\n%% plan:start %%")
+    edit(vault, "courses/sql/classes/class-joins.md", "the first class]]", "the first class]]. Then try [[activity-joins-kata|the kata]]")
+    main(["init", str(vault)])
+    main(["plan", str(vault)])
+    capsys.readouterr()
+    teacher = tmp_path / "teacher"
+    assert main(["export", str(vault), str(teacher), "--teacher"]) == 0
+    out = capsys.readouterr().out
+    assert "1 steps not chosen left out, 2 links to them turned into text" in out and "Teacher vault : " in out and "0 failure(s)" in out
+    assert not (teacher / "courses/sql/activities/activity-joins-kata.md").exists() and not (teacher / "teacher.md").exists()
+    assert "Then try the kata" in (teacher / "courses/sql/classes/class-joins.md").read_text(encoding="utf-8")
+    course = (teacher / COURSE).read_text(encoding="utf-8")
+    assert "Extra activities" not in course and "Extra ·" not in course and "A[Day 1]" not in course
+    assert "%% teacher:start %%" in course and "class-joins" in course.split("%% plan:start %%")[1]
+    assert (teacher / "courses/sql/instructions").is_dir()  # the teacher's notes
+    assert (teacher / "Home.md").is_file() and (teacher / "templates/activity.md").is_file()
+    assert (teacher / ".teach-them/version").read_text().strip() != "0"
+    assert json.loads((teacher / ".obsidian/core-plugins.json").read_text())["slides"] is True  # the teacher profile
+    assert main(["plan", str(teacher), "--check"]) == 0
+    code, out = check(teacher, capsys)
+    assert code == 0 and "drawn by hand" not in out and "version" not in out and "dropped" not in out
 
 
 def test_plan_reports_a_note_it_cannot_read(vault, capsys):

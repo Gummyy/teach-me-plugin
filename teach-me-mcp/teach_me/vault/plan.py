@@ -26,9 +26,10 @@ from teach_me.vault import markdown
 from teach_me.vault.notes import EXAMS, ICONS, Note, Vault
 
 HEADER = "| Day | Half day | Step | Type | Duration | Description | Skills | Status |\n| --- | --- | --- | --- | --- | --- | --- | --- |"
-BLOCKS = ("plan", "extras", "skills")
+BLOCKS = ("plan", "skills")
 """The blocks every course note has : `plan` says when one is missing."""
-OPTIONAL_BLOCKS = ("dropped", "flowchart")
+OPTIONAL_BLOCKS = ("extras", "dropped", "flowchart")
+"""Blocks a course note may leave out : a course exported for a teacher (`export --teacher`) has no extras left."""
 HALF_LABELS = {"morning": "AM", "afternoon": "PM", "day": ""}
 GROUPED = ("class", "activity", "quiz", "autonomy")
 """The steps drawn inside the node of their half day ; a deliverable and a presentation get a node of their own."""
