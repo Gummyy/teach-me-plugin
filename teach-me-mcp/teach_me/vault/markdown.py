@@ -47,6 +47,24 @@ def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     return (metadata if isinstance(metadata, dict) else {}), body
 
 
+def set_property(text: str, key: str, value: Any) -> str:
+    """The note with one top-level property set (None removes it), the other lines of the frontmatter kept as they are."""
+    raw, body = split_frontmatter(text)
+    lines = raw.split("\n") if raw else []
+    start = next((index for index, line in enumerate(lines) if re.match(rf"{re.escape(key)}\s*:", line)), None)
+    new = [] if value is None else yaml.safe_dump({key: value}, sort_keys=False, allow_unicode=True, width=10_000).rstrip("\n").split("\n")
+    if start is None:
+        lines += new
+    else:
+        end = start + 1
+        while end < len(lines) and (lines[end].startswith((" ", "\t", "- ")) or lines[end] == "-"):
+            end += 1
+        lines[start:end] = new
+    if raw is None:
+        body = text
+    return "---\n" + "\n".join(lines) + "\n---\n" + body
+
+
 def strip_code(text: str) -> str:
     """Removes the fenced blocks and the inline code, where a `[[...]]` is not a link."""
     return INLINE_CODE.sub("", FENCE.sub("", text))

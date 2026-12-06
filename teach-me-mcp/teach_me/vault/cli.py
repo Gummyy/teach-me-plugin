@@ -121,6 +121,32 @@ def run_migrate(vault_path: Path) -> int:
     return 0
 
 
+def run_set(vault_path: Path, step: str, assignments: list[str]) -> int:
+    from teach_me.vault.editing import EditError, set_step
+    from teach_me.vault.notes import Vault
+
+    try:
+        note, values = set_step(Vault(vault_path), step, assignments)
+    except EditError as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(f"{note.relative}: " + ", ".join(f"{key} = {'(removed)' if value is None else value}" for key, value in values.items()))
+    return run_plan(vault_path, False)
+
+
+def run_swap(vault_path: Path, first: str, second: str) -> int:
+    from teach_me.vault.editing import EditError, swap
+    from teach_me.vault.notes import Vault
+
+    try:
+        one, other = swap(Vault(vault_path), first, second)
+    except EditError as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(f"{one.relative} and {other.relative} swapped their places in the plan.")
+    return run_plan(vault_path, False)
+
+
 def _plugins(copied: list[str], destination: Path) -> None:
     from teach_me import obsidian
 
@@ -152,7 +178,9 @@ def run_init(vault_path: Path, profile: str, scheme: str | None) -> int:
         from teach_me.vault import migrations
         from teach_me.vault.home import write_home
 
-        changes += write_home(vault_path)
+        from teach_me.vault.editing import write_templates
+
+        changes += write_home(vault_path) + write_templates(vault_path)
         if new or not (vault_path / "courses").is_dir():
             migrations.write_version(vault_path, migrations.current_version())
         else:
@@ -203,7 +231,20 @@ def main(argv: list[str] | None = None) -> int:
     scheme_parser.add_argument("scheme", choices=list(obsidian.SCHEMES))
     migrate_parser = commands.add_parser("migrate", help="bring a vault written by an older teach-them to the current version (the notes are backed up first)")
     migrate_parser.add_argument("vault", type=Path)
+    set_parser = commands.add_parser("set", help="place a step in the plan : status=chosen|proposed|dropped, day=, half_day=, order= (2.5 goes between 2 and 3), duration=, date= ; then rebuilds the plan")
+    set_parser.add_argument("vault", type=Path)
+    set_parser.add_argument("step", help="the file name of the step, or its title")
+    set_parser.add_argument("assignments", nargs="+", metavar="key=value")
+    swap_parser = commands.add_parser("swap", help="swap the places of two steps in the plan (day, half day, order, date) ; then rebuilds the plan")
+    swap_parser.add_argument("vault", type=Path)
+    swap_parser.add_argument("first")
+    swap_parser.add_argument("second")
     args = parser.parse_args(argv)
+
+    if args.command == "set":
+        return run_set(args.vault, args.step, args.assignments)
+    if args.command == "swap":
+        return run_swap(args.vault, args.first, args.second)
 
     if args.command == "init":
         return run_init(args.vault, args.profile, args.scheme)

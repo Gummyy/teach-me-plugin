@@ -40,7 +40,14 @@ def _migration_1(root: Path) -> list[str]:
     return changes
 
 
-MIGRATIONS: list[Callable[[Path], list[str]]] = [_migration_1]
+def _migration_2(root: Path) -> list[str]:
+    """Version 2 : the templates of a new step, for the teacher's own activities (see `teach_me.vault.editing`)."""
+    from teach_me.vault.editing import write_templates
+
+    return write_templates(root)
+
+
+MIGRATIONS: list[Callable[[Path], list[str]]] = [_migration_1, _migration_2]
 """MIGRATIONS[n] brings a vault from version n to version n + 1."""
 
 

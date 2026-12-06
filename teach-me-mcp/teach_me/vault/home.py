@@ -166,7 +166,7 @@ TEACHER_HOME = """# 🏠 Home
 
 ## 🗺️ Plan
 
-Every chosen step, day by day. Change its `status` here to drop it.
+Every chosen step, day by day. Change a cell to move a step : its `day`, its `half_day`, its `#` (2.5 goes between 2 and 3), its minutes; or its `status` to drop it. Your own activity : a new note, then *Templates : Insert template*.
 
 ![[teacher.base#Plan]]
 

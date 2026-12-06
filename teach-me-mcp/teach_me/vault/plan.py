@@ -11,7 +11,8 @@ and a day note of the teacher (`type: instructions` with a `day`) may hold the s
 
     %% day:start %% ... %% day:end %%          the chosen steps of the day, in order
 
-A block missing from a note is left out.
+A block missing from a note is left out. `plan` also numbers the chosen steps of every half day 1, 2, 3 again, in their
+order (see `teach_me.vault.editing`).
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from teach_me.vault import markdown
 from teach_me.vault.notes import EXAMS, ICONS, Note, Vault
 
 HEADER = "| Day | Half day | Step | Type | Duration | Description | Skills | Status |\n| --- | --- | --- | --- | --- | --- | --- | --- |"
@@ -151,9 +153,29 @@ def day_notes(vault: Vault, course: Note) -> list[tuple[Note, int]]:
     return found
 
 
-def rebuild(vault: Vault) -> list[Result]:
-    """The course notes, and the day notes of the teacher that have a `day` block, with their generated tables rebuilt. Writes nothing."""
+def renumber(vault: Vault, course: Note) -> list[Result]:
+    """The chosen steps of every half day numbered 1, 2, 3 in their order (2.5 between 2 and 3, a step without `order` at
+    the end) : the notes whose `order` changes, with their new text. The notes in memory take the new order too."""
     results = []
+    groups: dict[tuple, list[Note]] = {}
+    for step in vault.steps(course, ("chosen",)):
+        if not step.error:
+            groups.setdefault((step.day(), str(step.get("half_day") or "")), []).append(step)
+    for steps in groups.values():
+        for position, step in enumerate(sorted(steps, key=Note.sort_key), start=1):
+            if step.get("order") != position or isinstance(step.get("order"), bool):
+                new_text = markdown.set_property(step.text, "order", position)
+                results.append(Result(step, new_text))
+                step.properties["order"] = position
+    return results
+
+
+def rebuild(vault: Vault) -> list[Result]:
+    """The course notes, and the day notes of the teacher that have a `day` block, with their generated tables rebuilt, and
+    the steps renumbered in their half days (see `renumber`). Writes nothing."""
+    results = []
+    for course in vault.courses():
+        results += renumber(vault, course)
     for course in vault.courses():
         text, missing = course.text, []
         for name, content in render(vault, course).items():

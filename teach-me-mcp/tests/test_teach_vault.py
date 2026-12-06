@@ -105,6 +105,86 @@ def test_plan_orders_the_steps_of_a_half_day(vault):
     assert plan.index("class-joins") < plan.index("quiz-day-2-recall")
 
 
+def order(vault: Path, note: str):
+    import yaml
+
+    return yaml.safe_load((vault / note).read_text(encoding="utf-8").split("---")[1]).get("order")
+
+
+QUIZ, JOINS, KATA = "courses/sql/exams/quiz-day-2-recall.md", "courses/sql/classes/class-joins.md", "courses/sql/activities/activity-joins-kata.md"
+
+
+def test_set_property_keeps_the_other_lines():
+    text = "---\ntype: activity\norder: 2\nskills:\n  - '[[a]]'\nstatus: proposed\n---\n\n# X\n"
+    assert markdown.set_property(text, "order", 2.5) == text.replace("order: 2", "order: 2.5")
+    assert markdown.set_property(text, "skills", None) == "---\ntype: activity\norder: 2\nstatus: proposed\n---\n\n# X\n"
+    assert markdown.set_property(text, "day", 3).startswith("---\ntype: activity\norder: 2\nskills:\n  - '[[a]]'\nstatus: proposed\nday: 3\n---")
+
+
+def test_plan_numbers_the_steps_of_a_half_day_again(vault, capsys):
+    edit(vault, KATA, "status: proposed", "status: chosen")
+    edit(vault, KATA, "order: 3", "order: 1.5")  # between the quiz and the class
+    assert main(["plan", str(vault)]) == 0
+    assert (order(vault, QUIZ), order(vault, KATA), order(vault, JOINS)) == (1, 2, 3)
+    day = (vault / COURSE).read_text(encoding="utf-8").split("%% plan:start %%")[1]
+    assert day.index("quiz-day-2-recall") < day.index("activity-joins-kata") < day.index("class-joins")
+    edit(vault, QUIZ, "order: 1\n", "")  # without an order : at the end of its half day
+    assert main(["plan", str(vault)]) == 0
+    assert (order(vault, KATA), order(vault, JOINS), order(vault, QUIZ)) == (1, 2, 3)
+    assert main(["plan", str(vault), "--check"]) == 0
+
+
+def test_a_step_without_status_is_chosen(vault):
+    edit(vault, KATA, "status: proposed\n", "")
+    main(["plan", str(vault)])
+    plan = (vault / COURSE).read_text(encoding="utf-8").split("%% plan:start %%")[1].split("%% plan:end %%")[0]
+    assert "activity-joins-kata" in plan
+
+
+def test_set_places_a_step_and_rebuilds_the_plan(vault, capsys):
+    assert main(["set", str(vault), "Joins kata", "status=chosen", "day=2", "half_day=morning", "order=0", "duration=50"]) == 0
+    assert "courses/sql/activities/activity-joins-kata.md: status = chosen, day = 2, half_day = morning, order = 0, duration = 50" in capsys.readouterr().out
+    assert (order(vault, KATA), order(vault, QUIZ), order(vault, JOINS)) == (1, 2, 3)
+    assert "activity-joins-kata" in (vault / COURSE).read_text(encoding="utf-8").split("%% plan:start %%")[1].split("%% plan:end %%")[0]
+    assert main(["set", str(vault), "activity-joins-kata", "status=maybe"]) == 1
+    assert "use one of chosen, proposed, dropped" in capsys.readouterr().err
+    assert main(["set", str(vault), "join", "day=2"]) == 1
+    assert "Did you mean : activity-joins-kata, class-joins" in capsys.readouterr().err
+    assert main(["set", str(vault), "class-joins", "teacher=me"]) == 1
+
+
+def test_swap_exchanges_the_places_of_two_steps(vault, capsys):
+    assert main(["swap", str(vault), "class-select", "autonomy-first-queries"]) == 0
+    text = (vault / "courses/sql/classes/class-select.md").read_text(encoding="utf-8")
+    assert "day: 2" in text and "half_day: afternoon" in text
+    assert "day: 1" in (vault / "courses/sql/autonomy/autonomy-first-queries.md").read_text(encoding="utf-8")
+
+
+def test_init_writes_the_templates_of_a_new_step_which_check_ignores(vault, capsys):
+    import json
+
+    assert main(["init", str(vault)]) == 0
+    assert "written : templates/activity.md" in capsys.readouterr().out
+    assert json.loads((vault / ".obsidian/templates.json").read_text())["folder"] == "templates"
+    (vault / "templates/activity.md").write_text("mine")
+    assert main(["init", str(vault)]) == 0
+    assert (vault / "templates/activity.md").read_text() == "mine"  # the teacher's version is kept
+    code, out = check(vault, capsys)
+    assert code == 0 and "templates/" not in out
+
+
+def test_a_step_written_from_a_template_passes_the_check(vault, capsys):
+    from teach_me.vault.editing import template
+
+    for kind in ("activity", "quiz"):
+        path = vault / f"My own {kind}.md"
+        path.write_text(template(kind).replace("{{title}}", f"My own {kind}").replace("day:", "day: 2").replace("order:", "order: 9"))
+    main(["plan", str(vault)])
+    code, out = check(vault, capsys)
+    assert code == 0, out
+    assert "My own activity" in (vault / COURSE).read_text(encoding="utf-8")
+
+
 def test_plan_leaves_out_a_missing_block(vault, capsys):
     edit(vault, COURSE, "%% extras:start %%\n", "")
     assert main(["plan", str(vault)]) == 0
@@ -482,6 +562,7 @@ def test_migrate_brings_a_vault_written_before_versions_to_the_current_one(vault
     assert f"Migrated from version 0 to {migrations.current_version()}" in out
     assert (vault / ".teach-them/version").read_text() == f"{migrations.current_version()}\n"
     assert (vault / "Home.md").is_file() and (vault / "bases/teacher.base").is_file()
+    assert (vault / "templates/presentation.md").is_file()
     assert json.loads((homepage / "data.json").read_text())["homepages"]["Main Homepage"]["value"] == "Home.md"
     backups = list((vault / ".teach-them/backups").iterdir())
     assert len(backups) == 1 and (backups[0] / COURSE).is_file()

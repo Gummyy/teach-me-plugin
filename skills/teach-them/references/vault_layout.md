@@ -45,11 +45,11 @@ Every note starts with a YAML frontmatter. Quote the wikilinks. For the dates, u
 | `skills` | steps, helpers | list of `"[[skill-<skill>]]"` |
 | `day` | steps, day notes of the teacher | `1` to `10`, the day it happens (or fits best, for an extra activity) |
 | `half_day` | steps | `morning`, `afternoon`, or `day` for a step that fills the whole day |
-| `order` | steps | `1`, `2`, ... : the position of the step in its half day |
+| `order` | steps | `1`, `2`, ... : the position of the step in its half day. Any number works : `2.5` goes between 2 and 3, `0` first, and a step without one goes last ; `teach-vault plan` numbers the chosen steps of each half day 1, 2, 3 again |
 | `date` | steps | `YYYY-MM-DD`, only for a step that doesn't happen on the date the course's `dates` give its day (the plan shows those dates) |
 | `duration` | steps | minutes, e.g. `45` |
 | `importance` | steps | `core` or `optional` |
-| `status` | steps, helpers | `proposed`, `chosen` or `dropped` |
+| `status` | steps, helpers | `proposed`, `chosen` or `dropped` ; a step without one is chosen |
 | `cssclasses` | all | `[teach-me, teach-me-<type>]`, e.g. `[teach-me, teach-me-activity]` : the look of the note (`teach-vault plan` adds them when they are missing) |
 | `audience` | all | `student` or `teacher` : who may see the note (see [What the students see](#what-the-students-see)) |
 | `difficulty` | deliverables | `guided`, `standard` or `autonomous` (see [the exams reference](../../shared/exams.md#deliverables)) |
@@ -97,6 +97,8 @@ The `teach-vault` command of this plugin works on a vault given as its argument.
 
 ```bash
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault plan <vault>                 # rebuild the generated tables
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault set <vault> <step> status=chosen day=3 half_day=morning order=2.5 duration=45 # place a step, then rebuild
+uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault swap <vault> <step> <step>   # swap the places of two steps (day, half day, order, date), then rebuild
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault check <vault>                # what fails : teacher blocks, links, skills evaluated, recalls, exam sections, teacher links ; warnings on the rhythm, the half days, the settings and the links to dropped steps
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault export <vault> <destination> [--until-day N] # the student version, then its links checked
 uv run --quiet --project "<plugin>/teach-me-mcp" teach-vault init <vault>                 # the Obsidian settings and the look of the vault (keeps the teacher's own settings)
@@ -114,5 +116,7 @@ When the plugin's folder can't be written to (`uv` fails to create its environme
   - only the chosen steps (the extras and the dropped steps stay with the teacher), each with a `title`, its position in the plan as `order`, a progress `status` the student moves on (`planned`, `new` or `assigned`, then `read` or `done`), `source: teach-them`, and a *My notes* section;
   - in the course note, the views of the course (next steps, plan, deliverables) under its title, instead of the plan and the extras, and the sections left empty removed;
   - the steps of the days to come are `planned`, and their quizzes hold no question yet. The days given out are those of the course's `dates` already reached, or up to `--until-day N` : export again, into the same folder with `--force`, as the course goes. Tell the teacher that a new export replaces the folder : the students keep their progress in their own copy, e.g. by pulling the changes into it with git.
+- **Changing the plan** : the teacher changes the properties of the steps in Obsidian (in the cells of the views of `Home.md`, or in a note), or asks you. Use `set` and `swap` rather than editing the frontmatter by hand : they check the values and rebuild the tables. To pick an extra, `set <step> status=chosen` (and its `day`, `half_day`, `order` when it goes elsewhere); to drop a step, `status=dropped`; to insert a step between two others, an `order` between theirs. When the teacher finds a step longer or shorter than planned, change its `duration` : `check` then warns about the half days too full or too empty, and never blocks.
+- **The teacher's own steps** : an activity, a visit, a guest the plugin didn't propose is a step note like the others, in the folder of its kind. `templates/` holds one template per kind of step (written by `init`, ignored by `check` and the export) : in Obsidian, the teacher creates a note and runs *Templates : Insert template*, then fills `course`, `day`, `half_day` and `order`. Write the notes of the teacher's own steps the same way when they ask you, and keep what they wrote.
 - **The shortcuts** : Ctrl/Cmd+Shift+H (Home) and the shortcuts of VS Code only work once the Homepage and Code Editor Shortcuts community plugins are installed : Obsidian ignores the shortcut of a command it doesn't know. `init` and `export` say when they are missing : install them in the teacher's vault (see [the setup reference](../../shared/setup.md#community-plugins)) before the first export, so that the students get them too.
 - **A new vault** : run `init` once, before writing the first note : it writes the Obsidian settings and `Home.md`, the teacher's entry point, with the views of `bases/teacher.base` (the courses, the plan, the extras and the dropped steps, the exams, the day notes, the helpers). On a vault the teacher already uses, only when they agree (see [the setup reference](../../shared/setup.md#the-look-of-the-vault)). Never write in the views of `Home.md` : write below them, in its *My notes* section.

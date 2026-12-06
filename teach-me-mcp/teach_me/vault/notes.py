@@ -23,7 +23,8 @@ ICONS = {
 }
 HALF_DAYS = {"morning": 0, "day": 1, "afternoon": 2}
 TEACHER_FOLDER = "instructions"
-IGNORED_FOLDERS = {".obsidian", ".git", ".trash", ".teach-them", ".teach-me"}
+IGNORED_FOLDERS = {".obsidian", ".git", ".trash", ".teach-them", ".teach-me", "templates"}
+"""Never read as notes : the settings, the history, the backups, and the templates of new notes (`{{title}}` isn't a title)."""
 
 
 @dataclass
@@ -47,7 +48,8 @@ class Note:
 
     @property
     def status(self) -> str:
-        return str(self.properties.get("status") or "")
+        """The status of the note : a step without one is chosen (a step the teacher added by hand)."""
+        return str(self.properties.get("status") or ("chosen" if self.type in STEPS else ""))
 
     @property
     def first_body_line(self) -> int:
@@ -82,12 +84,18 @@ class Note:
         except (TypeError, ValueError):
             return 99
 
-    def sort_key(self) -> tuple:
+    def order(self) -> float:
+        """The position of the step in its half day : any number (2.5 goes between 2 and 3), and a step without one at the end."""
+        value = self.properties.get("order")
+        if isinstance(value, bool):
+            return float("inf")
         try:
-            order = int(self.properties.get("order"))
+            return float(value)
         except (TypeError, ValueError):
-            order = 99
-        return (self.day(), HALF_DAYS.get(str(self.properties.get("half_day")), 3), order, self.stem)
+            return float("inf")
+
+    def sort_key(self) -> tuple:
+        return (self.day(), HALF_DAYS.get(str(self.properties.get("half_day")), 3), self.order(), self.stem)
 
 
 def read_note(path: Path, root: Path) -> Note:
