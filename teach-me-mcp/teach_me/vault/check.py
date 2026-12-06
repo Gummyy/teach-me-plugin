@@ -241,6 +241,19 @@ def dropped_links(vault: Vault) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def hand_drawn_plans(vault: Vault) -> list[str]:
+    """A mermaid flowchart in a course note, outside the generated blocks : a plan drawn by hand, which goes stale."""
+    warnings = []
+    for course in vault.courses():
+        for start, _ in markdown.hand_drawn_flowcharts(course.body):
+            line = course.first_body_line + course.body[:start].count("\n")
+            warnings.append(
+                f"{course.relative}: line {line} : a flowchart drawn by hand, which doesn't follow the plan when it changes, and "
+                "the exports leave out : put an empty '%% flowchart:start %%' … '%% flowchart:end %%' block instead, teach-vault plan draws it"
+            )
+    return warnings
+
+
 def check(vault: Vault) -> list[str]:
     return note_errors(vault) + teacher_markers(vault) + broken_links(vault) + teacher_links(vault) + unevaluated_skills(vault) + missing_recalls(vault) + missing_sections(vault)
 

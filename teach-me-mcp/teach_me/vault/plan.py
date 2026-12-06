@@ -6,6 +6,7 @@ A course note keeps its generated tables between Obsidian comments, which readin
     %% extras:start %% ... %% extras:end %%    the proposed activities, to pick from
     %% skills:start %% ... %% skills:end %%    every skill, where it is taught and where it is evaluated
     %% dropped:start %% ... %% dropped:end %%  the steps the teacher dropped, to pick again (optional)
+    %% flowchart:start %% ... %% flowchart:end %%  the plan as a mermaid flowchart, the extras dotted (optional)
 
 and a day note of the teacher (`type: instructions` with a `day`) may hold the steps of its day :
 
@@ -27,7 +28,51 @@ from teach_me.vault.notes import EXAMS, ICONS, Note, Vault
 HEADER = "| Day | Half day | Step | Type | Duration | Description | Skills | Status |\n| --- | --- | --- | --- | --- | --- | --- | --- |"
 BLOCKS = ("plan", "extras", "skills")
 """The blocks every course note has : `plan` says when one is missing."""
-OPTIONAL_BLOCKS = ("dropped",)
+OPTIONAL_BLOCKS = ("dropped", "flowchart")
+HALF_LABELS = {"morning": "AM", "afternoon": "PM", "day": ""}
+GROUPED = ("class", "activity", "quiz", "autonomy")
+"""The steps drawn inside the node of their half day ; a deliverable and a presentation get a node of their own."""
+
+
+def _label(text: str) -> str:
+    return '"' + text.replace('"', "#quot;") + '"'
+
+
+def flowchart(vault: Vault, course: Note, extras: bool = True) -> str:
+    """The plan as a mermaid flowchart : a rectangle per half day with the teacher, a rounded one per half day of autonomy,
+    a rhombus per deliverable, a double circle for the presentation, joined in order ; the extras joined with dotted edges
+    to their half day, when `extras`."""
+    lines, previous, nodes = ["```mermaid", "flowchart LR"], None, {}
+    groups: dict[tuple, list[Note]] = {}
+    for step in vault.steps(course, ("chosen",)):
+        groups.setdefault((step.day(), str(step.get("half_day") or "")), []).append(step)
+    for index, ((day, half), steps) in enumerate(groups.items()):
+        node = f"H{index}"
+        grouped = [step for step in steps if step.type in GROUPED]
+        if grouped:
+            name = " ".join(part for part in (f"Day {day if day != 99 else '?'}", HALF_LABELS.get(half, half)) if part)
+            label = _label(f"{name} · {' · '.join(step.title for step in grouped)}")
+            shape = f"({label})" if all(step.type == "autonomy" for step in grouped) else f"[{label}]"
+            lines.append(f"\t{node}{shape}")
+            if previous:
+                lines.append(f"\t{previous} --> {node}")
+            previous = nodes[(day, half)] = node
+        for number, step in enumerate(step for step in steps if step.type not in GROUPED):
+            other = f"{node}x{number}"
+            shape = f"((({_label(step.title)})))" if step.type == "presentation" else f"{{{_label(step.title)}}}"
+            lines.append(f"\t{other}{shape}")
+            if previous:
+                lines.append(f"\t{previous} --> {other}")
+            previous = other
+            nodes.setdefault((day, half), other)
+    if extras:
+        for number, step in enumerate(vault.steps(course, ("proposed",))):
+            key = (step.day(), str(step.get("half_day") or ""))
+            anchor = nodes.get(key) or next((nodes[k] for k in sorted(nodes, reverse=True) if k[0] <= key[0]), None)
+            lines.append(f"\tX{number}[{_label('Extra · ' + step.title)}]")
+            if anchor:
+                lines.append(f"\t{anchor} -.-> X{number}")
+    return "\n".join(lines + ["```"])
 DAY_HEADER = "| Half day | # | Step | Type | Duration | Description |\n| --- | --- | --- | --- | --- | --- |"
 
 
@@ -115,6 +160,7 @@ def render(vault: Vault, course: Note) -> dict[str, str]:
         "extras": table(vault, vault.steps(course, ("proposed",)), course),
         "skills": skills_table(vault, course),
         "dropped": table(vault, vault.steps(course, ("dropped",)), course),
+        "flowchart": flowchart(vault, course),
     }
 
 

@@ -185,6 +185,27 @@ def test_a_step_written_from_a_template_passes_the_check(vault, capsys):
     assert "My own activity" in (vault / COURSE).read_text(encoding="utf-8")
 
 
+HAND_DRAWN = "```mermaid\nflowchart LR\n\tA[Day 1] --> B[Day 2]\n\tB -.-> X[Extra · the kata]\n```\n"
+
+
+def test_plan_draws_the_flowchart_of_the_plan_and_check_warns_about_one_drawn_by_hand(vault, capsys):
+    edit(vault, COURSE, "%% plan:start %%", f"%% flowchart:start %%\n%% flowchart:end %%\n\n{HAND_DRAWN}\n%% plan:start %%")
+    assert main(["plan", str(vault)]) == 0
+    chart = (vault / COURSE).read_text(encoding="utf-8").split("%% flowchart:start %%")[1].split("%% flowchart:end %%")[0]
+    assert "flowchart LR" in chart and '["Day 1 AM · ' in chart and '("Day 2 PM · ' in chart and '((("' in chart
+    assert 'X0["Extra · Joins kata"]' in chart and '-.-> X0' in chart  # the proposed kata
+    code, out = check(vault, capsys)
+    assert code == 0 and "a flowchart drawn by hand" in out and out.count("drawn by hand") == 1
+
+
+def test_the_exports_keep_the_flowchart_of_the_chosen_steps_only(vault, tmp_path):
+    edit(vault, COURSE, "%% plan:start %%", f"%% flowchart:start %%\n%% flowchart:end %%\n\n{HAND_DRAWN}\n%% plan:start %%")
+    main(["plan", str(vault)])
+    main(["export", str(vault), str(tmp_path / "students")])
+    text = (tmp_path / "students" / COURSE).read_text(encoding="utf-8")
+    assert "Extra" not in text and "A[Day 1]" not in text and '["Day 1 AM · ' in text
+
+
 def test_plan_leaves_out_a_missing_block(vault, capsys):
     edit(vault, COURSE, "%% extras:start %%\n", "")
     assert main(["plan", str(vault)]) == 0

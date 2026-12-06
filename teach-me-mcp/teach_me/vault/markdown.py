@@ -169,7 +169,7 @@ TABLE_SEPARATOR = re.compile(r"^\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*
 ATX_HEADING = re.compile(r"^(#{1,6})[ \t]+\S")
 BOLD_LINE = re.compile(r"^(\*\*|__)(?![^*_\n]*:[ \t]*\1)[^*_\n]+\1[ \t]*$")
 """A line of bold text alone, but not a label ending with a colon (`**Your answer :**`), which introduces what follows."""
-TEACH_THEM_BLOCKS = ("plan", "extras", "skills", "dropped", "day")
+TEACH_THEM_BLOCKS = ("plan", "extras", "skills", "dropped", "day", "flowchart")
 """The blocks `teach-vault plan` generates, between `%% <name>:start %%` and `%% <name>:end %%`."""
 GENERATED_BLOCKS = (
     re.compile(r"(^%% teach-me:([\w-]+) start %%[ \t]*\n)(.*?)(^%% teach-me:\2 end[^\n%]*%%[ \t]*$)", re.MULTILINE | re.DOTALL),
@@ -184,6 +184,20 @@ def blank_generated(text: str) -> str:
     for pattern in GENERATED_BLOCKS:
         text = pattern.sub(lambda m: m.group(1) + re.sub(r"[^\n]", " ", m.group(3)) + m.group(4), text)
     return text
+
+
+HAND_DRAWN_FLOWCHART = re.compile(r"^```mermaid[ \t]*\n\s*(?:flowchart|graph)\b.*?^```[ \t]*\n?", re.MULTILINE | re.DOTALL)
+
+
+def hand_drawn_flowcharts(body: str) -> list[tuple[int, int]]:
+    """The spans of the mermaid flowcharts outside the generated blocks."""
+    return [(found.start(), found.end()) for found in HAND_DRAWN_FLOWCHART.finditer(blank_generated(body))]
+
+
+def remove_hand_drawn_flowcharts(body: str) -> str:
+    for start, end in reversed(hand_drawn_flowcharts(body)):
+        body = body[:start] + body[end:]
+    return body
 
 
 def _table_starts(lines: list[str]) -> list[int]:

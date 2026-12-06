@@ -59,7 +59,7 @@ def run_plan(vault_path: Path, check_only: bool) -> int:
 
 
 def run_check(vault_path: Path) -> int:
-    from teach_me.vault.check import check, dropped_links, half_day_warnings, layout, plan_warnings, postponed, settings_warnings
+    from teach_me.vault.check import check, dropped_links, half_day_warnings, hand_drawn_plans, layout, plan_warnings, postponed, settings_warnings
     from teach_me.vault.notes import Vault
 
     vault = Vault(vault_path)
@@ -72,7 +72,7 @@ def run_check(vault_path: Path) -> int:
 
     from teach_me.vault.migrations import outdated
 
-    warnings = ([outdated(vault_path)] if outdated(vault_path) else []) + plan_warnings(vault) + settings_warnings(vault) + half_day_warnings(vault) + dropped_links(vault) + css_class_warnings(vault) + layout(vault)
+    warnings = ([outdated(vault_path)] if outdated(vault_path) else []) + plan_warnings(vault) + settings_warnings(vault) + half_day_warnings(vault) + dropped_links(vault) + hand_drawn_plans(vault) + css_class_warnings(vault) + layout(vault)
     for warning in warnings:
         print(f"warning: {warning}")
     print(f"{len(vault.notes)} notes checked, {len(errors)} failure(s), {len(warnings)} warning(s).")

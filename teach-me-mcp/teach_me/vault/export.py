@@ -35,6 +35,7 @@ from teach_me.database.migrations import current_version
 from teach_me.vault import markdown
 from teach_me.vault.home import BASE as TEACHER_BASE
 from teach_me.vault.notes import STEPS, Note, Vault, files
+from teach_me.vault.plan import flowchart
 
 SOURCE = "teach-them"
 """The `source` of every note of a student version : the `teach-me` tools leave these notes as they are."""
@@ -208,12 +209,20 @@ def remove_empty_sections(body: str) -> str:
     return "\n".join(lines)
 
 
-def course_body(body: str) -> str:
-    """The body of a course note for the students : the teacher's tables left out, the sections left empty removed, and
-    the views of `class.base` under the title."""
+def chosen_plan_only(body: str, chart: str) -> str:
+    """The body of a course note without the flowcharts drawn by hand (they show the extras, and go stale), and with the
+    flowchart of the chosen steps only."""
+    from teach_me.vault.plan import replace_block
+
+    return replace_block(markdown.remove_hand_drawn_flowcharts(body), "flowchart", chart)[0]
+
+
+def course_body(body: str, chart: str = "") -> str:
+    """The body of a course note for the students : the teacher's tables and the hand-drawn flowcharts left out, the
+    sections left empty removed, and the views of `class.base` under the title."""
     for name in LEFT_OUT_BLOCKS:
         body = remove_block(body, name)
-    body = remove_empty_sections(body)
+    body = remove_empty_sections(chosen_plan_only(body, chart))
     title = re.search(r"^# .*$", body, re.MULTILINE)
     position = title.end() if title else 0
     block = blocks.render(DASHBOARD, CLASS_DASHBOARD)
@@ -318,7 +327,7 @@ def export(source: Path, destination: Path, force: bool = False, until_day: Opti
             body = _planned_quiz(note)
             result.held_back.append(note.relative)
         if note.type == "course":
-            body = course_body(body)
+            body = course_body(body, flowchart(vault, note, extras=False))
         body, count = unlink_removed(body, removed)
         result.unlinked += count
         properties = {"id": note.stem, **{key: value for key, value in note.properties.items() if key != "id"}}

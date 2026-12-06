@@ -85,7 +85,7 @@ A student note links to a teacher note only inside a teacher block.
 1. **Context** : the subject, the group (level, what they know, equipment), the settings of the group and the calendar.
 2. **Projects** : links to the project notes and the deliverables, with their day.
 3. **Skills** : the skills coverage table, generated between `%% skills:start %%` and `%% skills:end %%` : every skill note, grouped by its `section`, with the steps that teach it and the exams that evaluate it.
-4. **Plan** : the table of the `chosen` steps, half day by half day, generated between `%% plan:start %%` and `%% plan:end %%`.
+4. **Plan** : the flowchart of the plan, generated between `%% flowchart:start %%` and `%% flowchart:end %%` (the chosen steps in order, the extras dotted; never a flowchart drawn by hand, which `check` warns about and the exports leave out), then the table of the `chosen` steps, half day by half day, generated between `%% plan:start %%` and `%% plan:end %%`.
 5. **Extra activities** : the table of the `proposed` activities, to pick from, generated between `%% extras:start %%` and `%% extras:end %%`, then the **dropped steps**, to pick again, between `%% dropped:start %%` and `%% dropped:end %%`.
 6. **Instructions and helpers** : links to them, the instructions inside a teacher block.
 
