@@ -592,6 +592,20 @@ def test_init_writes_the_teachers_home_which_plan_keeps_and_export_leaves_out(va
 
     assert main(["export", str(vault), str(tmp_path / "student")]) == 0
     assert not (tmp_path / "student/bases/teacher.base").exists()
+    assert not (tmp_path / "student/Guide.md").exists()
+
+
+def test_the_guide_explains_each_step_to_the_teacher(vault, tmp_path, capsys):
+    assert main(["init", str(vault)]) == 0
+    guide = (vault / "Guide.md").read_text(encoding="utf-8")
+    assert "audience: teacher" in guide and "[[Guide|🧭 The guide]]" in (vault / "Home.md").read_text(encoding="utf-8")
+    for step in ("Finding activities", "Choosing the plan", "Preparing the content", "Exporting", "Running the course", "Templates : Insert template", "2.5"):
+        assert step in guide
+    edit(vault, "Guide.md", "## ✏️ My notes", "## ✏️ My notes\n\nMy own tips.")
+    assert main(["plan", str(vault)]) == 0
+    assert "My own tips." in (vault / "Guide.md").read_text(encoding="utf-8")
+    assert main(["export", str(vault), str(tmp_path / "teacher"), "--teacher"]) == 0
+    assert "My own tips." not in (tmp_path / "teacher/Guide.md").read_text(encoding="utf-8")  # the plugin's guide, not the teacher's notes
 
 
 def test_migrate_brings_a_vault_written_before_versions_to_the_current_one(vault, tmp_path, capsys):
@@ -612,7 +626,7 @@ def test_migrate_brings_a_vault_written_before_versions_to_the_current_one(vault
     assert f"Migrated from version 0 to {migrations.current_version()}" in out
     assert (vault / ".teach-them/version").read_text() == f"{migrations.current_version()}\n"
     assert (vault / "Home.md").is_file() and (vault / "bases/teacher.base").is_file()
-    assert (vault / "templates/presentation.md").is_file()
+    assert (vault / "templates/presentation.md").is_file() and (vault / "Guide.md").is_file()
     assert json.loads((homepage / "data.json").read_text())["homepages"]["Main Homepage"]["value"] == "Home.md"
     backups = list((vault / ".teach-them/backups").iterdir())
     assert len(backups) == 1 and (backups[0] / COURSE).is_file()

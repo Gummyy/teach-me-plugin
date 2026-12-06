@@ -308,7 +308,7 @@ def _prepare(vault: Vault, destination: Path, force: bool) -> Path:
     return destination
 
 
-TEACHER_LEFT_OUT = ("teacher.md", "Home.md", TEACHER_BASE)
+TEACHER_LEFT_OUT = ("teacher.md", "Home.md", "Guide.md", TEACHER_BASE)
 """Left out of the teacher version : the teacher's profile (their own defaults and school), and Home with its views,
 written again for the vault copied."""
 

@@ -41,10 +41,11 @@ def _migration_1(root: Path) -> list[str]:
 
 
 def _migration_2(root: Path) -> list[str]:
-    """Version 2 : the templates of a new step, for the teacher's own activities (see `teach_me.vault.editing`)."""
+    """Version 2 : the templates of a new step, for the teacher's own activities (see `teach_me.vault.editing`), and the
+    teacher's Guide.md, linked from Home."""
     from teach_me.vault.editing import write_templates
 
-    return write_templates(root)
+    return write_templates(root) + write_home(root)
 
 
 MIGRATIONS: list[Callable[[Path], list[str]]] = [_migration_1, _migration_2]
