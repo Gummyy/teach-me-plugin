@@ -164,6 +164,8 @@ class Exported:
     """The last day given out of each course."""
     held_back: list[str] = field(default_factory=list)
     """The quizzes of the days still to come, exported without their questions."""
+    plugins: list[str] = field(default_factory=list)
+    """The community plugins of the teacher's vault copied along."""
 
 
 def unlink_removed(text: str, removed: set[str]) -> tuple[str, int]:
@@ -341,5 +343,6 @@ def export(source: Path, destination: Path, force: bool = False, until_day: Opti
     version = destination / ".teach-me" / "version"
     version.parent.mkdir(parents=True, exist_ok=True)
     version.write_text(f"{current_version()}\n", encoding="utf-8", newline="\n")
+    result.plugins = obsidian.copy_plugins(vault.root, destination)
     obsidian.apply(destination, "student", obsidian.current_scheme(vault.root))
     return result

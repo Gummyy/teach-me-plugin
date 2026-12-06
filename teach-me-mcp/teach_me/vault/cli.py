@@ -95,6 +95,7 @@ def run_export(vault_path: Path, destination: Path, force: bool, until_day: int 
     if result.held_back:
         print(f"{len(result.held_back)} quiz(zes) of the days to come, without their questions : {', '.join(result.held_back)}. "
               "Export again with --until-day <day> as the course goes.")
+    _plugins(result.plugins, destination)
     student = Vault(destination)
     errors = check_links(student)
     for error in errors:
@@ -118,6 +119,15 @@ def run_migrate(vault_path: Path) -> int:
     print(f"Migrated from version {result['from']} to {result['to']}. Backup : {result['backup']}. "
           "Reload the vault in Obsidian (`obsidian reload`, or close and open it) to see the changes.")
     return 0
+
+
+def _plugins(copied: list[str], destination: Path) -> None:
+    from teach_me import obsidian
+
+    if copied:
+        print(f"Community plugins copied along : {', '.join(copied)}. Obsidian asks to trust them the first time the vault opens.")
+    for advice in obsidian.plugins_advice(destination):
+        print(f"note: {advice}, in the teacher's vault before exporting, or in this one.")
 
 
 def _outdated(vault_path: Path) -> None:
@@ -149,6 +159,8 @@ def run_init(vault_path: Path, profile: str, scheme: str | None) -> int:
             _outdated(vault_path)
     for change in changes:
         print(f"written : {change}")
+    for advice in obsidian.plugins_advice(vault_path):
+        print(f"note: {advice}.")
     print(f"{vault_path} : the {profile} settings and the '{obsidian.current_scheme(vault_path)}' colours. "
           "Reload the vault in Obsidian (`obsidian reload`, or close and open it) to see them.")
     return 0

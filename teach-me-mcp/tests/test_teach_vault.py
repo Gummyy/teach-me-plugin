@@ -513,6 +513,45 @@ def test_export_gives_the_students_the_student_settings_in_the_teachers_colours(
     assert json.loads((settings / "bookmarks.json").read_text())["items"][0]["path"] == "Home.md"
 
 
+def plugin(vault: Path, plugin_id: str) -> None:
+    folder = vault / ".obsidian" / "plugins" / plugin_id
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(f'{{"id": "{plugin_id}"}}')
+    (folder / "main.js").write_text("// the plugin")
+    (folder / "data.json").write_text('{"the teacher": "settings"}')
+
+
+def test_init_says_which_shortcuts_need_a_community_plugin(vault, capsys):
+    assert main(["init", str(vault)]) == 0
+    out = capsys.readouterr().out
+    assert "`homepage` isn't installed" in out and "Ctrl/Cmd+Shift+H" in out
+    plugin(vault, "homepage")
+    plugin(vault, "obsidian-editor-shortcuts")
+    assert main(["init", str(vault)]) == 0
+    assert "isn't installed" not in capsys.readouterr().out
+
+
+def test_export_takes_the_community_plugins_along_but_not_git(vault, tmp_path, capsys):
+    import json
+
+    for plugin_id in ("homepage", "obsidian-editor-shortcuts", "obsidian-git"):
+        plugin(vault, plugin_id)
+    assert main(["export", str(vault), str(tmp_path / "students")]) == 0
+    assert "Community plugins copied along : homepage, obsidian-editor-shortcuts" in capsys.readouterr().out
+    settings = tmp_path / "students" / ".obsidian"
+    assert json.loads((settings / "community-plugins.json").read_text()) == ["homepage", "obsidian-editor-shortcuts"]
+    assert (settings / "plugins" / "homepage" / "main.js").is_file() and not (settings / "plugins" / "obsidian-git").exists()
+    homepage = json.loads((settings / "plugins" / "homepage" / "data.json").read_text())  # the student's, not the teacher's
+    assert homepage["homepages"]["Main Homepage"]["value"] == "Home.md"
+    hotkeys = json.loads((settings / "hotkeys.json").read_text())
+    assert "homepage:open-homepage" in hotkeys and "obsidian-editor-shortcuts:goToNextHeading" in hotkeys
+
+
+def test_export_says_when_the_shortcuts_lack_their_plugins(vault, tmp_path, capsys):
+    assert main(["export", str(vault), str(tmp_path / "students")]) == 0
+    assert "note: the community plugin `homepage` isn't installed" in capsys.readouterr().out
+
+
 def test_check_warns_about_the_layout_and_plan_puts_the_tables_right(vault, capsys):
     edit(vault, "courses/sql/classes/class-joins.md", "# Joins", "# Joins\n\n%% a comment %%\n| a | b |\n| --- | --- |\n\n### Content\n\n**A title in bold**\n")
     code, out = check(vault, capsys)

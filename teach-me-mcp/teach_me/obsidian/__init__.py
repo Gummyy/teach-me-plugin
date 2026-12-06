@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import colorsys
 import json
+import shutil
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
@@ -638,6 +639,59 @@ def is_set_up(root: Path) -> bool:
     appearance = _read(root / FOLDER / "appearance.json")
     enabled = appearance.get("enabledCssSnippets") if isinstance(appearance, dict) else None
     return (root / FOLDER / "snippets" / f"{SNIPPET}.css").is_file() and SNIPPET in (enabled or [])
+
+
+PLUGIN_SHORTCUTS = {
+    HOMEPAGE_PLUGIN: "Ctrl/Cmd+Shift+H (Home), and Home opening with the vault",
+    EDITOR_SHORTCUTS_PLUGIN: "the shortcuts of VS Code : Ctrl/Cmd+D, Ctrl/Cmd+Shift+↑/↓, Alt+Shift+↑/↓, ...",
+}
+"""The shortcuts that only work once a community plugin is installed : Obsidian ignores the shortcut of a command it doesn't know."""
+SHARED_PLUGINS = (HOMEPAGE_PLUGIN, EDITOR_SHORTCUTS_PLUGIN, SPACED_REPETITION_PLUGIN)
+"""The community plugins a copy of the vault takes along when they are installed : not Git, whose settings belong to the
+repository of the vault."""
+PLUGIN_FILES = ("manifest.json", "main.js", "styles.css")
+
+
+def installed_plugins(root: Path) -> list[str]:
+    return sorted(path.parent.name for path in (root / FOLDER / "plugins").glob("*/manifest.json"))
+
+
+def missing_plugins(root: Path) -> dict[str, str]:
+    """The community plugins some shortcuts of the vault need and that aren't installed : {id : what they bring}."""
+    installed = set(installed_plugins(root))
+    return {plugin: shortcuts for plugin, shortcuts in PLUGIN_SHORTCUTS.items() if plugin not in installed}
+
+
+def copy_plugins(source: Path, destination: Path) -> list[str]:
+    """Copies the community plugins of SHARED_PLUGINS installed in `source` into `destination`, and enables them : their
+    code only, `apply` writes their settings. Obsidian asks the user to trust them the first time the vault opens.
+    Returns the plugins copied."""
+    copied = []
+    for plugin in SHARED_PLUGINS:
+        folder = source / FOLDER / "plugins" / plugin
+        if not (folder / "manifest.json").is_file():
+            continue
+        target = destination / FOLDER / "plugins" / plugin
+        target.mkdir(parents=True, exist_ok=True)
+        for name in PLUGIN_FILES:
+            if (folder / name).is_file():
+                shutil.copy2(folder / name, target / name)
+        copied.append(plugin)
+    if copied:
+        path = destination / FOLDER / "community-plugins.json"
+        current = _read(path)
+        enabled = current if isinstance(current, list) else []
+        _write(path, enabled + [plugin for plugin in copied if plugin not in enabled])
+    return copied
+
+
+def plugins_advice(root: Path) -> list[str]:
+    """What to tell the user about the community plugins their shortcuts need, one line per missing plugin."""
+    return [
+        f"the community plugin `{plugin}` isn't installed in {root.name} : without it, {shortcuts} don't work. "
+        "Install it (see 'Community plugins' in the setup reference)"
+        for plugin, shortcuts in missing_plugins(root).items()
+    ]
 
 
 def css_classes(kind: str) -> list[str]:

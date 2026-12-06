@@ -55,7 +55,7 @@ The plugin gives its vaults Obsidian settings of their own : Bases and the other
 
 ## Community plugins
 
-Four community plugins make the vault better. Install them with the Obsidian command line whenever it answers, by hand otherwise (Settings → Community plugins → Browse, then *Install* and *Enable*) :
+Four community plugins make the vault better. Without the first three, some shortcuts of the vault do nothing (Ctrl/Cmd+Shift+H opens Home through **Homepage**) : offer them when you set up a vault, and when the user says a shortcut doesn't work. Install them with the Obsidian command line whenever it answers, by hand otherwise (Settings → Community plugins → Browse, then *Install* and *Enable*) :
 
 | Plugin | id | When | What it brings |
 | --- | --- | --- | --- |
