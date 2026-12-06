@@ -479,7 +479,7 @@ def teacher_courses() -> list[dict]:
     return [
         {"slug": course_slug(document), "name": str(document.metadata.get("name") or course_slug(document)), "path": vault.relative(document.path)}
         for document in iter_courses()
-        if from_teacher(document)
+        if from_teacher(document) and not document.metadata.get("user")
     ]
 
 
@@ -488,7 +488,7 @@ def refuse_teacher_course(document: Document) -> None:
     if from_teacher(document):
         raise ToolError(
             f"'{course_slug(document)}' is a course prepared by the student's teacher (teach-them) : the teach-me tools don't manage it. "
-            f"Read its notes ({vault.relative(document.path)}, then the steps of its plan) to help the student, and keep their own courses separate."
+            f"Read its notes ({vault.relative(document.path)}, then the steps of its plan) to help the student, or make it theirs with adopt_course (ask them first)."
         )
 
 

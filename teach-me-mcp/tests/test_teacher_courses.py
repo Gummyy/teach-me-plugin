@@ -50,3 +50,42 @@ def test_a_migration_never_changes_the_teachers_notes(student):
     migrations.migrate()
     after = notes(student)
     assert {path: after[path] for path in teacher} == teacher
+
+
+def test_a_student_adopts_the_teachers_course_and_expands_it(student):
+    from teach_me.tools import adopt_course, get_course_state, save_class, update_class
+
+    create_user("Bob", {"language": "english"}, "")
+    result = adopt_course("sql", "bob")
+    assert "autonomy-first-queries → class-autonomy-first-queries" in result["converted"]
+    assert "presentation-final → class-presentation-final" in result["converted"]
+    session = start_session("terminal", "bob", "sql")
+    assert "teacher_courses" not in session and [course["slug"] for course in session["courses"]] == ["sql"]
+    course = (student / "courses/sql/course-sql.md").read_text(encoding="utf-8")
+    assert "user: '[[user-bob]]'" in course and "source:" not in course and "adopted_from: teach-them" in course
+    assert "teach-me:class-dashboard" not in course and "teach-me:dashboard start" in course
+    assert "[[skill-" in course.split("---")[1]  # the skills of its steps
+    assert "user: '[[user-bob]]'" in (student / "projects/project-bookshop.md").read_text(encoding="utf-8")
+    assert not (student / "courses/sql/autonomy").exists()
+    converted = (student / "courses/sql/classes/class-autonomy-first-queries.md").read_text(encoding="utf-8")
+    assert "type: class" in converted and "teacher_type: autonomy" in converted and "- autonomy-first-queries" in converted
+    assert not any("[[autonomy-first-queries" in path.read_text(encoding="utf-8") for path in student.rglob("*.md"))
+    update_class("sql", "autonomy-first-queries", "read")
+    save_class("sql", "Subqueries", "Queries inside queries.", "# Subqueries\n\nContent.")
+    state = get_course_state("sql")
+    assert state["plan"]["total"] == 6 and state["plan"]["done"] == 1
+    assert adopt_course("sql", "bob")["converted"] == []  # already adopted
+
+
+def test_a_student_adopts_a_course_from_the_vault_the_teacher_exported(tmp_path, monkeypatch):
+    from teach_me.tools import adopt_course
+
+    exported = tmp_path / "exported"
+    export(FIXTURE, exported)
+    monkeypatch.setenv(VAULT_ENV, str(tmp_path / "mine"))
+    create_user("Ann", {"language": "english"}, "")
+    result = adopt_course("sql", "ann", str(exported))
+    assert "courses/sql/" in result["copied"] and "projects/project-bookshop.md" in result["copied"]
+    assert start_session("terminal", "ann", "sql")["course"]["slug"] == "sql"
+    with pytest.raises(ToolError, match="already has a course 'sql'"):
+        adopt_course("sql", "ann", str(exported))

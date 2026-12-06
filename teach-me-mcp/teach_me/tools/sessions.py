@@ -22,7 +22,8 @@ OFFER_OBSIDIAN = (
 TEACHER_COURSES = (
     "The vault also holds courses prepared by the student's teacher (`teacher_courses`, exported by teach-them) : the tools don't manage them, "
     "and they are not the student's own courses. When the student wants to work on one, read its course note (its next steps) and the notes of "
-    "its steps, help them as their tutor, and remind them to set a step to read or done in Obsidian once they went through it."
+    "its steps, help them as their tutor, and remind them to set a step to read or done in Obsidian once they went through it. "
+    "When the student wants to make it their own, to keep learning with it and expand it with the tools, ask them, then call adopt_course."
 )
 
 

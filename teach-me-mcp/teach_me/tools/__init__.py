@@ -5,6 +5,7 @@ registers them on the FastMCP server, wrapped so that they run one at a time (`v
 their docstrings and type hints become the descriptions and the input schemas that the model reads.
 """
 
+from teach_me.tools.adopt import adopt_course
 from teach_me.tools.courses import create_course, edit_course, get_course_state, list_courses
 from teach_me.tools.deliverables import checkin_deliverable, correct_deliverable, create_deliverable, read_deliverable
 from teach_me.tools.look import setup_obsidian
@@ -32,6 +33,7 @@ ALL_TOOLS = [
     create_course,
     edit_course,
     list_courses,
+    adopt_course,
     get_course_state,
     log_session,
     save_class,
