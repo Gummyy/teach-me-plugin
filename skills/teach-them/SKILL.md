@@ -30,7 +30,7 @@ You write files and run the `teach-vault` command of this plugin : you need an a
 
 # The teacher profile
 
-`teacher.md`, at the root of the vault, holds what lasts from one course to the next : the teacher's defaults for the settings below, the rules of their school (free slots, rooms, durations, grading), their language and tone. Read it before preparing a course : its values replace the defaults of the table. When it doesn't exist, write it with the teacher at the end of the course context, with what they told you that will hold for their next courses, and nothing specific to this one. Update it when the teacher states a new lasting preference.
+`teacher.md`, at the root of the vault, holds what lasts from one course to the next : the teacher's defaults for the settings below, the rules of their school (free slots, rooms, durations, grading), their language and tone. Read it before preparing a course : its values replace the defaults of the table. The vault of a new course has none yet : when the teacher has other course vaults (see [which vault](references/vault_layout.md#which-vault)), copy the `teacher.md` of the one they worked in last, and tell them. When there is none, write it with the teacher at the end of the course context, with what they told you that will hold for their next courses, and nothing specific to this one. Update it when the teacher states a new lasting preference.
 
 # Course context
 

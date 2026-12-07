@@ -4,7 +4,22 @@ There are no tools for this vault : you write the notes yourself, following this
 
 ## Which vault
 
-Write into the teacher's teaching vault : the folder the teacher names, or else the working directory or one of its subfolders when it is an Obsidian vault (it has a `.obsidian/` folder, e.g. `course/` inside a git repository) holding a `courses/` folder written by this skill, or is empty. Otherwise, ask the teacher for the folder once, and remember it in the conversation. Every path of this layout is relative to that folder. Never write into a `teach-me` vault (it has a `users/` folder) : it is the memory of a student, managed by the `teach-me` tools.
+Each course has a vault of its own, self contained : a folder of `teach-them/`, in the folder of the teacher's vaults, next to the `teach-me` vault of the courses they learn themselves.
+
+```
+<vaults>/teach-them/<course>/        (the vault of a course : everything below)
+<vaults>/teach-them/<another>/       (the vault of another course)
+<vaults>/teach-me/                   (not yours : the teacher's own learning, kept by the teach-me tools)
+```
+
+Find the vault in this order, once per conversation :
+
+1. The folder the teacher names, wherever it is.
+2. The working directory, or one of its subfolders, when it is an Obsidian vault (it has a `.obsidian/` folder, e.g. `course/` inside a git repository) holding a `courses/` folder written by this skill.
+3. Call the `list_vaults` tool of the `teach-me` server. Its `teacher_vaults` are the vaults the teacher already has, with their courses : continue in the one of the course they talk about (ask when it isn't clear). For a new course, the vault is `<teach_them>/<slug of the course>` : say where in one sentence, run `teach-vault init` on it, and ask the teacher to open that folder as a vault in Obsidian.
+4. When the tool is missing, or returns no `vaults` folder, ask the teacher for the folder, and remember it in the conversation.
+
+Every path of this layout is relative to that vault. Never write into a `teach-me` vault (it has a `users/` folder) : it is the memory of a student, managed by the `teach-me` tools.
 
 ## Folders and files
 
