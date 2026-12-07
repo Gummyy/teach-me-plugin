@@ -17,16 +17,16 @@
       "command": "uv",
       "args": ["run", "--quiet", "--project", "${CLAUDE_PLUGIN_ROOT}/teach-me-mcp", "teach-me-mcp"],
       "env": {
-        "TEACH_ME_VAULT": "${user_config.vault_path}",
+        "TEACHME_VAULTS": "${user_config.vaults_path}",
         "UV_PROJECT_ENVIRONMENT": "${CLAUDE_PLUGIN_DATA}/venv"
       }
     }
   },
   "userConfig": {
-    "vault_path": {
+    "vaults_path": {
       "type": "directory",
-      "title": "Vault folder",
-      "description": "Folder of the Obsidian vault where teach-me keeps your courses (created if it doesn't exist). Ideally a git repository, so that your progress is versioned.",
+      "title": "Vaults folder",
+      "description": "Folder of your teach-me vaults (created if it doesn't exist) : it holds `teach-me`, the Obsidian vault of the courses you learn, and `teach-them`, with one vault per course you prepare for your students.",
       "required": true
     }
   }

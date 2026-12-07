@@ -68,21 +68,24 @@ In your agent :
 | Claude Code | type `/plugin marketplace add Gummyy/teach-me-plugin`, then `/plugin install teach-me@gummyy` |
 | Codex | in the terminal, `codex plugin marketplace add Gummyy/teach-me-plugin`; then in Codex, open `/plugins` and install `teach-me` |
 | Antigravity | in the terminal, `agy plugin install https://github.com/Gummyy/teach-me-plugin` |
-| OpenCode | in the terminal, `git clone https://github.com/Gummyy/teach-me-plugin ~/teach-me-plugin`, then `uv run --no-project ~/teach-me-plugin/scripts/setup_opencode.py ~/Documents/teach-me` (the last part is the folder of your vault, see step 6) |
+| OpenCode | in the terminal, `git clone https://github.com/Gummyy/teach-me-plugin ~/teach-me-plugin`, then `uv run --no-project ~/teach-me-plugin/scripts/setup_opencode.py ~/Documents/teach-me-vaults` (the last part is the folder of your vaults, see step 6) |
 
 Then quit your agent and start it again. The [README](README.md#install) explains each agent in detail.
 
-## 6. Your vault
+## 6. Your vaults
 
-Your vault is the folder where the teacher keeps your courses : an Obsidian vault. If you don't have one, a new folder is fine, for example `Documents/teach-me`.
+The plugin asks for one folder, where it keeps everything. If you don't have one, a new folder is fine, for example `Documents/teach-me-vaults`. In it :
+
+- `teach-me` is your vault, an Obsidian vault : the teacher keeps every course you learn there, and its `Home` page shows them all.
+- `teach-them` is for teachers : each course you prepare for your students is a folder there, a vault of its own.
 
 - **Claude Code** asks for the folder when you install the plugin.
 - **Codex** and **OpenCode** : the agent asks you the first time you start a course, and remembers it.
-- **Antigravity** : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACH_ME_VAULT` to the folder, and enable the plugin.
+- **Antigravity** : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACHME_VAULTS` to the folder, and enable the plugin.
 
-If you don't know which folder to choose, ask your agent : *"help me set up teach-me"*. It creates the vault with you.
+If you don't know which folder to choose, ask your agent : *"help me set up teach-me"*. It creates the vaults with you.
 
-Then open it in Obsidian : on its start screen (or in the vault switcher, at the bottom left), choose **Open folder as vault**, then your folder.
+Then open your vault in Obsidian : on its start screen (or in the vault switcher, at the bottom left), choose **Open folder as vault**, then the `teach-me` folder inside your folder (for a teacher, the folder of the course inside `teach-them`).
 
 A new vault comes ready : each kind of note has its colour and its label, Home is in your bookmarks, and a few shortcuts help you move around (Ctrl+Shift+G, Cmd+Shift+G on a Mac : the right sidebar, with the map of the note's links in colour on top; +I : its properties; +H : back to Home, once the Homepage plugin of step 8 is installed, which also opens Home first). To write : Ctrl+/ shows the source of the note, Alt+↑/↓ moves a line; Ctrl+\\ splits the note in two, then Ctrl+1 and Ctrl+2 go to the left and the right one. Obsidian's own : Ctrl+P (every command), Ctrl+O (open a note), Ctrl+E (read or edit), Ctrl+, (settings). If you already had a vault, the teacher offers these settings the first time, and keeps yours.
 
@@ -116,7 +119,7 @@ After the agent installed Git, Homepage or Code Editor Shortcuts, it writes thei
 
 ## Windows with WSL
 
-If your agent runs in WSL (Ubuntu inside Windows), install `uv` **in WSL** (the macOS/Linux command), and Obsidian **on Windows**. Your vault must be a Windows folder, which WSL sees under `/mnt/c/` : give the agent `/mnt/c/Users/<your name>/Documents/teach-me`, and open `C:\Users\<your name>\Documents\teach-me` in Obsidian.
+If your agent runs in WSL (Ubuntu inside Windows), install `uv` **in WSL** (the macOS/Linux command), and Obsidian **on Windows**. Your vaults must be in a Windows folder, which WSL sees under `/mnt/c/` : give the agent `/mnt/c/Users/<your name>/Documents/teach-me-vaults`, and open `C:\Users\<your name>\Documents\teach-me-vaults\teach-me` in Obsidian.
 
 The Codex and Antigravity desktop apps run on Windows itself, not in WSL : for them, install `uv` on Windows.
 
@@ -137,7 +140,8 @@ The plugin improves often : update it from time to time.
 | --- | --- |
 | `command not found`, or *is not recognized* | open a new terminal; if it persists, install the program again |
 | the agent says it has no `teach-me` tools | restart the agent; check `uv --version`; check that the plugin is installed and, in Antigravity, enabled |
-| the agent says no vault is configured | give it the folder of your vault (step 6) |
-| Obsidian doesn't show your courses | open the vault folder itself in Obsidian (**Open folder as vault**), not a folder inside it |
+| the agent says no folder is configured for the vaults | give it the folder of your vaults (step 6) |
+| the agent says your folder is a teach-me vault itself | you gave the vault you had before : let the agent move it into a folder of vaults, as `teach-me` |
+| Obsidian doesn't show your courses | open the vault itself in Obsidian (**Open folder as vault**) : `teach-me`, or the folder of a course in `teach-them`, not the folder above them nor a folder inside them |
 
 Still stuck ? Ask your agent, paste the error, or [open an issue](https://github.com/Gummyy/teach-me-plugin/issues).

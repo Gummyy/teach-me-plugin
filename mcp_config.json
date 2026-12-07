@@ -4,14 +4,14 @@
       "command": "uv",
       "args": ["run", "--quiet", "--frozen", "--project", "${PLUGIN_ROOT}/teach-me-mcp", "teach-me-mcp"],
       "env": {
-        "TEACH_ME_VAULT": "${TEACH_ME_VAULT}",
+        "TEACHME_VAULTS": "${TEACHME_VAULTS}",
         "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/venv"
       },
       "variables": [
         {
-          "name": "TEACH_ME_VAULT",
-          "title": "Vault folder",
-          "description": "Folder of the Obsidian vault where teach-me keeps your courses (created if it doesn't exist). Ideally a git repository, so that your progress is versioned."
+          "name": "TEACHME_VAULTS",
+          "title": "Vaults folder",
+          "description": "Folder of your teach-me vaults (created if it doesn't exist) : it holds `teach-me`, the Obsidian vault of the courses you learn, and `teach-them`, with one vault per course you prepare for your students."
         }
       ]
     }

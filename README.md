@@ -25,7 +25,7 @@ A plugin for Claude Code, Codex, the Antigravity CLI and OpenCode, with two skil
 
 New to terminals, agents or Obsidian ? Follow [GETTING_STARTED.md](GETTING_STARTED.md), the step by step guide for every system and agent. This section is the reference.
 
-Requirements : [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs and runs the MCP server for you, and a folder for your vault (ideally a git repository). The plugin works in Claude Code, Codex, the Antigravity CLI and OpenCode : the skills and the MCP server are the same, only the way to install them changes.
+Requirements : [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs and runs the MCP server for you, and a folder for your vaults. The plugin works in Claude Code, Codex, the Antigravity CLI and OpenCode : the skills and the MCP server are the same, only the way to install them changes.
 
 ### Claude Code
 
@@ -34,7 +34,18 @@ Requirements : [uv](https://docs.astral.sh/uv/getting-started/installation/), wh
 /plugin install teach-me@gummyy
 ```
 
-Claude Code asks for the folder of your vault when the plugin is enabled (you can change it later in `/config`). Then ask Claude to teach you something, or to prepare a course for your students. `teach-them` writes the notes itself (no MCP tools) : give it the folder of your teaching vault, separate from your `teach-me` vault. It needs an agent with the plugin installed, for its `teach-vault` checks; in a cloud session, it writes its notes in an untracked `_drafts/` folder of the vault, to move into place from your computer.
+Claude Code asks for the folder of your vaults when the plugin is enabled (you can change it later in `/config`). It is the one setting of the plugin (the `TEACHME_VAULTS` environment variable of the MCP server), and everything lives under it :
+
+```
+<your vaults>/
+├── teach-me/                  # one vault : every course you learn, behind a single Home.md
+│   └── courses/<course>/
+└── teach-them/
+    ├── <course>/              # one self contained vault per course you prepare
+    └── <another course>/
+```
+
+Open `teach-me`, or the folder of a course of `teach-them`, as a vault in Obsidian : each one is a vault of its own (and ideally a git repository of its own), the folder above them isn't. Then ask Claude to teach you something, or to prepare a course for your students. `teach-them` writes the notes itself : it puts each new course in a vault of its own under `teach-them/`, and finds the others there (give it another folder to work elsewhere). It needs an agent with the plugin installed, for its `teach-vault` checks; in a cloud session, it writes its notes in an untracked `_drafts/` folder of the vault, to move into place from your computer.
 
 To update after new commits : `/plugin marketplace update gummyy`.
 
@@ -44,7 +55,7 @@ To update after new commits : `/plugin marketplace update gummyy`.
 codex plugin marketplace add Gummyy/teach-me-plugin
 ```
 
-then, in Codex, open `/plugins` and install `teach-me` from the `gummyy` marketplace (or from the plugins page of the ChatGPT desktop app). Codex plugins can't ask for a setting : the first time, the model asks you for the folder of your vault and writes it into `~/.config/teach-me/config.json` (`{"vault": "/path/to/vault"}`), which you can also write yourself. The `teach-them` checks run as hooks once you trusted them (`/hooks` in Codex, which warns at startup when hooks wait for a review); since the model can't tell whether you did, `teach-them` also runs `teach-vault check` itself in Codex. To update : `codex plugin marketplace upgrade gummyy`.
+then, in Codex, open `/plugins` and install `teach-me` from the `gummyy` marketplace (or from the plugins page of the ChatGPT desktop app). Codex plugins can't ask for a setting : the first time, the model asks you for the folder of your vaults and writes it into `~/.config/teach-me/config.json` (`{"vaults": "/path/to/your/vaults"}`), which you can also write yourself. The `teach-them` checks run as hooks once you trusted them (`/hooks` in Codex, which warns at startup when hooks wait for a review); since the model can't tell whether you did, `teach-them` also runs `teach-vault check` itself in Codex. To update : `codex plugin marketplace upgrade gummyy`.
 
 ### Antigravity (CLI and app)
 
@@ -52,7 +63,7 @@ then, in Codex, open `/plugins` and install `teach-me` from the `gummyy` marketp
 agy plugin install https://github.com/Gummyy/teach-me-plugin
 ```
 
-The plugin is installed disabled, until you give the folder of your vault : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACH_ME_VAULT`, and enable it. The CLI and the Antigravity app share their plugins : install it once, use it in both. Antigravity's marketplaces are run by Google (`antigravity-plugins-official`, and `antigravity-plugins-partners` through a submission form) : until the plugin is listed there, install it from its GitHub URL as above. To update, install it again.
+The plugin is installed disabled, until you give the folder of your vaults : open `/plugin` in `agy` (or the Customizations panel of the app), set `TEACHME_VAULTS`, and enable it. The CLI and the Antigravity app share their plugins : install it once, use it in both. Antigravity's marketplaces are run by Google (`antigravity-plugins-official`, and `antigravity-plugins-partners` through a submission form) : until the plugin is listed there, install it from its GitHub URL as above. To update, install it again.
 
 ### OpenCode
 
@@ -60,7 +71,7 @@ OpenCode has no plugin marketplace, and its plugins are JavaScript packages : it
 
 ```bash
 git clone https://github.com/Gummyy/teach-me-plugin ~/teach-me-plugin
-python ~/teach-me-plugin/scripts/setup_opencode.py /path/to/your/vault
+python ~/teach-me-plugin/scripts/setup_opencode.py /path/to/your/vaults
 ```
 
 If your config has comments (`opencode.jsonc`), the script prints what to add instead of rewriting it. To update : `git pull` in the clone. OpenCode has no hooks for the plugin : `teach-them` runs `teach-vault check` itself.
@@ -101,16 +112,16 @@ To **read** your vault on your phone, install Obsidian there and sync the vault 
 
 ### Claude Code cloud sessions
 
-Cloud sessions clone **one** repository from GitHub and don't load plugins. So the vault repository carries what the session needs :
+Cloud sessions clone **one** repository from GitHub and don't load plugins. So the repository of your `teach-me` vault carries what the session needs :
 
 ```bash
-python scripts/setup_vault.py /path/to/your/vault
+python scripts/setup_vault.py /path/to/your/vaults/teach-me
 ```
 
 writes into the vault :
 
 - `.claude/skills/teach-me/` and `.claude/skills/shared/` : a copy of the skill and of its shared references (run the script again after changing them)
-- `.mcp.json` : the MCP server, installed from this repository with `uvx`
+- `.mcp.json` : the MCP server, installed from this repository with `uvx`, with the repository itself as its vault (`TEACH_ME_VAULT`, which names the `teach-me` vault directly, without a folder of vaults)
 - `.claude/settings.json` + `.claude/hooks/sync_vault.sh` : at the end of each turn of a cloud session, commits the vault and pushes it to `main`, otherwise the session's changes would be lost with its machine
 - `CLAUDE.md` : tells Claude what the vault is
 

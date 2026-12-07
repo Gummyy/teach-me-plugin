@@ -26,7 +26,7 @@ def test_creates_the_config(config_home, tmp_path):
     server = config["mcp"]["servers"]["teach-me"]
     assert server["type"] == "local" and server["protocol"] == "legacy" and server["command"][0] == "uv" and server["command"][-1] == "teach-me-mcp"
     assert (SCRIPT.parents[1] / "teach-me-mcp").as_posix() in server["command"]
-    assert server["environment"] == {"TEACH_ME_VAULT": (tmp_path / "vault").resolve().as_posix()}
+    assert server["environment"] == {"TEACHME_VAULTS": (tmp_path / "vault").resolve().as_posix()}
 
 
 def test_keeps_the_rest_of_the_config_and_runs_twice(config_home, tmp_path):
@@ -38,7 +38,7 @@ def test_keeps_the_rest_of_the_config_and_runs_twice(config_home, tmp_path):
     config = json.loads((config_home / "opencode.json").read_text())
     assert config["model"] == "x/y" and config["skills"][0] == "/other" and len(config["skills"]) == 2
     assert set(config["mcp"]["servers"]) == {"docs", "teach-me"}
-    assert config["mcp"]["servers"]["teach-me"]["environment"]["TEACH_ME_VAULT"].endswith("vault2")
+    assert config["mcp"]["servers"]["teach-me"]["environment"]["TEACHME_VAULTS"].endswith("vault2")
 
 
 def test_prints_the_snippet_for_a_config_with_comments(config_home, tmp_path, capsys):
