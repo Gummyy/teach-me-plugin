@@ -34,14 +34,14 @@ A note the student renamed or moved in Obsidian is put back by `start_session`, 
 
 Every file is written atomically (a temporary file renamed over it), so a crash never leaves half a note or half a JSON file. A file holding git merge conflict markers, or a JSON file that can't be read, gives an error naming it and how to restore it.
 
-The vault path is read from the `TEACH_ME_VAULT` environment variable (a relative path is relative to the working directory), else from the `vault` key of `~/.config/teach-me/config.json` (`$XDG_CONFIG_HOME/teach-me/config.json`) : the agents whose plugins can't ask the user for a setting (Codex, OpenCode) use the file, which the model writes once with the folder the user gives. The folder is created if it doesn't exist. A new or empty folder gets the Obsidian settings of a student (`teach_me/obsidian/`) : core plugins, hotkeys, `Home.md` as bookmark and home page, the colours of the graph, the settings of the Git and Homepage community plugins, and the teach-me look (the `teach-me` snippet and a colour scheme, `bear`, `forest`, `ocean` or `plum`, each in light and dark). An existing vault gets them only when the student agrees : `start_session` returns `obsidian` (`set_up`, `scheme`, `declined`) and asks the model to offer them once, then `setup_obsidian` writes them, keeping the student's own settings, or changes the colours. `start_session` returns the absolute path of the vault in `vault`.
+The plugin has one setting, the folder of the user's vaults : the `TEACHME_VAULTS` environment variable (a relative path is relative to the working directory), else the `vaults` key of `~/.config/teach-me/config.json` (`$XDG_CONFIG_HOME/teach-me/config.json`) : the agents whose plugins can't ask the user for a setting (Codex, OpenCode) use the file, which the model writes once with the folder the user gives. The vault of this server is its `teach-me/` folder, next to `teach-them/`, which holds one vault per course a teacher prepares : `list_vaults` tells where they all are, for `teach-them`, without opening any. `TEACH_ME_VAULT` names the `teach-me` vault itself and wins : it is for a vault used on its own (a cloud session, where the repository is the vault, and the tests). The `vault` key of the config file, written before the vaults had a common folder, still names the vault itself; a `teach-me` vault given as the folder of the vaults is refused, with the way to move it. The folder is created if it doesn't exist. A new or empty folder gets the Obsidian settings of a student (`teach_me/obsidian/`) : core plugins, hotkeys, `Home.md` as bookmark and home page, the colours of the graph, the settings of the Git and Homepage community plugins, and the teach-me look (the `teach-me` snippet and a colour scheme, `bear`, `forest`, `ocean` or `plum`, each in light and dark). An existing vault gets them only when the student agrees : `start_session` returns `obsidian` (`set_up`, `scheme`, `declined`) and asks the model to offer them once, then `setup_obsidian` writes them, keeping the student's own settings, or changes the colours. `start_session` returns the absolute path of the vault in `vault`.
 
 ## Code layout
 
 | Path                           | Content                                                                |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | `teach_me/server.py`           | The FastMCP server : registers the tools. `main()` is the `teach-me-mcp` command |
-| `teach_me/tools/`              | The 33 tools, as plain functions (docstrings are what the model reads), run one at a time under the lock of the vault |
+| `teach_me/tools/`              | The 35 tools, as plain functions (docstrings are what the model reads), run one at a time under the lock of the vault |
 | `teach_me/database/vault.py`   | Markdown files, frontmatter, slugs, checked links, time                |
 | `teach_me/database/objects.py` | Where each object lives in the vault, course content, session log, skill grades |
 | `teach_me/database/blocks.py`  | The parts of a note the tools generate, and the student's "My notes" section where their edits of a generated part move |
@@ -110,10 +110,10 @@ The plugin's hooks run `plan` and `check` at the end of each turn that edited a 
 
 ## Try the tools by hand
 
-The MCP Inspector calls the tools without any LLM (needs Node.js). The Inspector doesn't pass your shell's environment to the server, so give it the vault with `-e` :
+The MCP Inspector calls the tools without any LLM (needs Node.js). The Inspector doesn't pass your shell's environment to the server, so give it the folder of the vaults with `-e` :
 
 ```bash
-npx @modelcontextprotocol/inspector -e TEACH_ME_VAULT="$TEACH_ME_VAULT" uv run --project . teach-me-mcp
+npx @modelcontextprotocol/inspector -e TEACHME_VAULTS="$TEACHME_VAULTS" uv run --project . teach-me-mcp
 ```
 
 ## Run it
@@ -125,8 +125,8 @@ uv run --project /path/to/teach-me-mcp teach-me-mcp                             
 uvx --from "git+https://github.com/Gummyy/teach-me-plugin#subdirectory=teach-me-mcp" teach-me-mcp  # from GitHub
 ```
 
-with `TEACH_ME_VAULT` set in the server's environment, for example :
+with `TEACHME_VAULTS` set in the server's environment, for example :
 
 ```bash
-claude mcp add teach-me --env TEACH_ME_VAULT=/path/to/the/vault -- uv run --project /path/to/teach-me-mcp teach-me-mcp
+claude mcp add teach-me --env TEACHME_VAULTS=/path/to/the/vaults -- uv run --project /path/to/teach-me-mcp teach-me-mcp
 ```

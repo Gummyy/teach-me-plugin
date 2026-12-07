@@ -16,6 +16,7 @@ from teach_me.tools.report import report_card
 from teach_me.tools.resources import share_resource, update_resource
 from teach_me.tools.sessions import log_session, save_class, start_session, update_class
 from teach_me.tools.skill import create_skills, edit_skill, list_skills
+from teach_me.tools.vaults import list_vaults
 from teach_me.tools.users import create_user, edit_user, get_user, list_users
 
 ALL_TOOLS = [
@@ -53,4 +54,5 @@ ALL_TOOLS = [
     setup_obsidian,
     repair_note,
     migrate_vault,
+    list_vaults,
 ]

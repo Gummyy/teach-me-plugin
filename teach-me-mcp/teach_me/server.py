@@ -1,13 +1,13 @@
 """MCP server handling the persistent memory of the teach-me skill.
 
-The memory is an Obsidian vault : a folder of markdown files, whose path is read from
-the TEACH_ME_VAULT environment variable.
+The memory is an Obsidian vault : a folder of markdown files, the `teach-me` folder of the
+folder of the user's vaults, read from the TEACHME_VAULTS environment variable.
 """
 
 from fastmcp import FastMCP
 
 from teach_me.database import migrations, vault
-from teach_me.tools import ALL_TOOLS, migrate_vault, repair_note
+from teach_me.tools import ALL_TOOLS, list_vaults, migrate_vault, repair_note
 
 WITHOUT_VERSION_CHECK = (migrate_vault, repair_note)
 """The tools that work on a vault of any version : the others refuse an older vault until it is migrated."""
@@ -24,6 +24,9 @@ mcp = FastMCP(
 )
 
 for tool in ALL_TOOLS:
+    if tool is list_vaults:  # it only says where the vaults are : it never opens the teach-me vault, nor creates it
+        mcp.tool(tool)
+        continue
     checked = tool if tool in WITHOUT_VERSION_CHECK else migrations.requires_current(tool)
     mcp.tool(vault.serialized(vault.reporting(checked)))  # the lock of the vault : several sessions can share it
 

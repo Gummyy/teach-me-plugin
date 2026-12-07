@@ -1,6 +1,6 @@
 import pytest
 
-from teach_me.database.vault import VAULT_ENV
+from teach_me.database.vault import ROOT_ENV, VAULT_ENV
 from teach_me.tools import create_course, create_project, create_skills, create_user
 
 ONE_STEP = [{"kind": "class", "title": "First class", "description": "", "skills": [], "importance": "core"}]
@@ -18,6 +18,7 @@ PLAN = [
 def vault(tmp_path, monkeypatch):
     """An empty vault in a temporary folder."""
     monkeypatch.setenv(VAULT_ENV, str(tmp_path))
+    monkeypatch.delenv(ROOT_ENV, raising=False)
     return tmp_path
 
 

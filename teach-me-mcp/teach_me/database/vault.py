@@ -24,7 +24,13 @@ from teach_me import obsidian
 from teach_me.errors import ToolError
 from teach_me.vault import markdown
 
+ROOT_ENV = "TEACHME_VAULTS"
+"""The folder of the user's vaults : the one setting of the plugin. It holds `teach-me/`, the vault of the student, and
+`teach-them/<course>/`, one vault per course a teacher prepares."""
 VAULT_ENV = "TEACH_ME_VAULT"
+"""The `teach-me` vault itself, for a vault used without the folder above : a cloud session, where the repository is the vault."""
+STUDENT_FOLDER = "teach-me"
+TEACHER_FOLDER = "teach-them"
 TIME_FORMAT = "%Y-%m-%dT%H:%M"
 """Format of the `created_at` / `updated_at` properties (understood by Obsidian)."""
 SESSION_FORMAT = "%Y-%m-%d %H:%M"
@@ -45,42 +51,82 @@ _FRONTMATTER = markdown.FRONTMATTER
 
 
 def config_file() -> Path:
-    """The file giving the vault when the MCP server's configuration doesn't : `~/.config/teach-me/config.json`.
+    """The file giving the folder of the vaults when the MCP server's configuration doesn't : `~/.config/teach-me/config.json`.
 
     For the agents whose plugins can't ask the user for a setting (Codex, OpenCode) : the model writes
-    it once, with the folder the user gave.
+    it once, as `{"vaults": "<folder>"}`, with the folder the user gave.
     """
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "teach-me" / "config.json"
 
 
-def _configured_vault() -> Optional[str]:
+def _setting(env: str, key: str) -> Optional[str]:
+    """A setting : its environment variable, else its key in `config_file()`. A variable left unexpanded by the agent (`${...}`) counts as unset."""
+    raw = os.environ.get(env, "").strip()
+    if raw and not raw.startswith("${"):
+        return raw
     try:
         data = json.loads(config_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    value = data.get("vault") if isinstance(data, dict) else None
-    return value if isinstance(value, str) and value.strip() else None
+    value = data.get(key) if isinstance(data, dict) else None
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def _folder(raw: str) -> Path:
+    return Path(raw).expanduser().resolve()  # a relative path is relative to the working directory
+
+
+def vaults_root() -> Optional[Path]:
+    """The folder of the user's vaults : the TEACHME_VAULTS environment variable, else the `vaults` of `config_file()`. None when neither is set."""
+    raw = _setting(ROOT_ENV, "vaults")
+    return _folder(raw) if raw else None
+
+
+def teacher_vaults() -> list[Path]:
+    """The vaults of the courses a teacher prepares with `teach-them` : the folders of `<vaults>/teach-them/`."""
+    root = vaults_root()
+    folder = root / TEACHER_FOLDER if root else None
+    if folder is None or not folder.is_dir():
+        return []
+    return sorted(path for path in folder.iterdir() if path.is_dir() and not path.name.startswith("."))
+
+
+def vault_folder() -> Path:
+    """Where the `teach-me` vault is, without creating it : `<vaults>/teach-me`, unless TEACH_ME_VAULT names the vault itself.
+
+    The `vault` of `config_file()`, which named the vault itself before the vaults had a common folder, still works.
+    """
+    direct = os.environ.get(VAULT_ENV, "").strip()
+    if direct and not direct.startswith("${"):
+        return _folder(direct)
+    root = vaults_root()
+    if root is not None:
+        if (root / "users").is_dir() or (root / ".teach-me").is_dir():
+            raise ToolError(
+                f"{root} is a teach-me vault itself, from before the vaults had a common folder : the folder to give now holds the vaults. "
+                f"Ask the user for a folder for all their vaults, move this vault into it as '{STUDENT_FOLDER}' when they agree "
+                "(Obsidian closed; they then open the moved folder as a vault), and give that folder instead (see 'Creating the vaults' of the skill's setup reference)."
+            )
+        return root / STUDENT_FOLDER
+    legacy = _setting(VAULT_ENV, "vault")
+    if legacy:
+        return _folder(legacy)
+    raise ToolError(
+        f"No folder is configured for the vaults : the {ROOT_ENV} environment variable is not set, and {config_file()} doesn't exist. "
+        "Ask the user for the folder of their vaults (created if it doesn't exist; when they have none, propose one as "
+        "'Creating the vaults' of the skill's setup reference says), "
+        f'write {{"vaults": "<folder>"}} to {config_file()}, then call the tool again.'
+    )
 
 
 def vault_path() -> Path:
-    """Returns the root of the vault : the TEACH_ME_VAULT environment variable, else the `vault` of `config_file()`.
+    """Returns the root of the `teach-me` vault (see `vault_folder`).
 
     The folder is created when it doesn't exist. A new or empty folder gets the Obsidian settings of a student
     (`teach_me.obsidian`) : Obsidian opens it as a vault, with the look of teach-me.
-    A variable left unexpanded by the agent (`${...}`) counts as unset.
     """
-    raw = os.environ.get(VAULT_ENV, "").strip()
-    if not raw or raw.startswith("${"):
-        raw = _configured_vault() or ""
-    if not raw:
-        raise ToolError(
-            f"No vault is configured : the {VAULT_ENV} environment variable is not set, and {config_file()} doesn't exist. "
-            "Ask the user for the folder of their vault (created if it doesn't exist; when they have none, propose one as "
-            "'Creating the vault' of the skill's setup reference says), "
-            f'write {{"vault": "<folder>"}} to {config_file()}, then call the tool again.'
-        )
-    path = Path(raw).expanduser().resolve()  # a relative path is relative to the working directory
+    path = vault_folder()
     if not path.is_dir() or next(path.iterdir(), None) is None:
         path.mkdir(parents=True, exist_ok=True)
         obsidian.apply(path, "student")  # a new vault : Obsidian opens it as one, with the look of teach-me

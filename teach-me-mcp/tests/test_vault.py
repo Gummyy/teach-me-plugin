@@ -15,39 +15,73 @@ def vault_module_write(path: Path, metadata: dict) -> None:
     vault_module.write(Document(path, metadata))
 
 
-def test_missing_vault_env(tmp_path, monkeypatch):
+@pytest.fixture
+def no_setting(tmp_path, monkeypatch):
+    """No folder given to the plugin : neither of the variables, and an empty config folder."""
     monkeypatch.delenv(vault.VAULT_ENV, raising=False)
+    monkeypatch.delenv(vault.ROOT_ENV, raising=False)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    with pytest.raises(ToolError, match=vault.VAULT_ENV) as error:
+    (tmp_path / "config" / "teach-me").mkdir(parents=True)
+    return tmp_path
+
+
+def test_missing_vaults_folder(no_setting):
+    with pytest.raises(ToolError, match=vault.ROOT_ENV) as error:
         vault.vault_path()
-    assert str(tmp_path / "config" / "teach-me" / "config.json") in str(error.value)
+    assert str(no_setting / "config" / "teach-me" / "config.json") in str(error.value)
+    assert '{"vaults": "<folder>"}' in str(error.value)
+    assert vault.vaults_root() is None and vault.teacher_vaults() == []
 
 
-@pytest.mark.parametrize("value", [None, "", "${user_config.vault_path}", "${TEACH_ME_VAULT}"])
-def test_vault_from_the_config_file(tmp_path, monkeypatch, value):
-    if value is None:
-        monkeypatch.delenv(vault.VAULT_ENV, raising=False)
-    else:
+def test_the_teach_me_vault_is_a_folder_of_the_vaults(no_setting, monkeypatch):
+    monkeypatch.setenv(vault.ROOT_ENV, str(no_setting / "vaults"))
+    assert vault.vault_path() == (no_setting / "vaults" / "teach-me").resolve()
+    assert (no_setting / "vaults" / "teach-me" / ".obsidian").is_dir()  # created, as an Obsidian vault
+    assert not (no_setting / "vaults" / "teach-them").exists()  # the teacher's side is only made by teach-them
+
+
+@pytest.mark.parametrize("value", [None, "", "${user_config.vaults_path}", "${TEACHME_VAULTS}"])
+def test_vaults_folder_from_the_config_file(no_setting, monkeypatch, value):
+    if value is not None:
+        monkeypatch.setenv(vault.ROOT_ENV, value)
+    vault.config_file().write_text('{"vaults": "%s"}' % (no_setting / "my-vaults").as_posix())
+    assert vault.vaults_root() == (no_setting / "my-vaults").resolve()
+    assert vault.vault_path() == (no_setting / "my-vaults" / "teach-me").resolve()
+
+
+def test_the_environment_wins_over_the_config_file(no_setting, monkeypatch):
+    monkeypatch.setenv(vault.ROOT_ENV, str(no_setting / "env-vaults"))
+    vault.config_file().write_text('{"vaults": "%s"}' % (no_setting / "file-vaults").as_posix())
+    assert vault.vault_path() == (no_setting / "env-vaults" / "teach-me").resolve()
+
+
+def test_a_vault_used_on_its_own(no_setting, monkeypatch):
+    """A cloud session : the repository is the vault, given by TEACH_ME_VAULT, whatever else is set."""
+    monkeypatch.setenv(vault.VAULT_ENV, str(no_setting / "alone"))
+    monkeypatch.setenv(vault.ROOT_ENV, str(no_setting / "vaults"))
+    assert vault.vault_path() == (no_setting / "alone").resolve()
+
+
+@pytest.mark.parametrize("value", [None, "${user_config.vault_path}"])
+def test_the_vault_of_an_older_config_file_still_works(no_setting, monkeypatch, value):
+    if value is not None:
         monkeypatch.setenv(vault.VAULT_ENV, value)
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    (tmp_path / "config" / "teach-me").mkdir(parents=True)
-    vault.config_file().write_text('{"vault": "%s"}' % (tmp_path / "my-vault").as_posix())
-    assert vault.vault_path() == (tmp_path / "my-vault").resolve()
-    assert (tmp_path / "my-vault").is_dir()
+    vault.config_file().write_text('{"vault": "%s"}' % (no_setting / "my-vault").as_posix())
+    assert vault.vault_path() == (no_setting / "my-vault").resolve()
+    vault.config_file().write_text('{"vault": "%s", "vaults": "%s"}' % ((no_setting / "my-vault").as_posix(), (no_setting / "all").as_posix()))
+    assert vault.vault_path() == (no_setting / "all" / "teach-me").resolve()  # the folder of the vaults wins
 
 
-def test_the_environment_wins_over_the_config_file(tmp_path, monkeypatch):
-    monkeypatch.setenv(vault.VAULT_ENV, str(tmp_path / "env-vault"))
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    (tmp_path / "config" / "teach-me").mkdir(parents=True)
-    vault.config_file().write_text('{"vault": "%s"}' % (tmp_path / "file-vault").as_posix())
-    assert vault.vault_path() == (tmp_path / "env-vault").resolve()
+def test_a_teach_me_vault_is_refused_as_the_folder_of_the_vaults(no_setting, monkeypatch):
+    """Someone who gives the folder they gave before the vaults had a common folder : no second, empty vault inside their vault."""
+    (no_setting / "old" / "users").mkdir(parents=True)
+    monkeypatch.setenv(vault.ROOT_ENV, str(no_setting / "old"))
+    with pytest.raises(ToolError, match="is a teach-me vault itself"):
+        vault.vault_path()
+    assert not (no_setting / "old" / "teach-me").exists()
 
 
-def test_unreadable_config_file_counts_as_missing(tmp_path, monkeypatch):
-    monkeypatch.delenv(vault.VAULT_ENV, raising=False)
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    (tmp_path / "config" / "teach-me").mkdir(parents=True)
+def test_unreadable_config_file_counts_as_missing(no_setting):
     vault.config_file().write_text("not json")
     with pytest.raises(ToolError, match="Ask the user"):
         vault.vault_path()
@@ -57,6 +91,9 @@ def test_relative_vault_path(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv(vault.VAULT_ENV, ".")
     assert vault.vault_path() == tmp_path.resolve()
+    monkeypatch.delenv(vault.VAULT_ENV)
+    monkeypatch.setenv(vault.ROOT_ENV, ".")
+    assert vault.vault_path() == tmp_path.resolve() / "teach-me"
 
 
 def test_slugify():
